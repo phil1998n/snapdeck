@@ -13,7 +13,7 @@ import Testing
         let trace = ScrollTrace(region: crop,ownPID: 20,target: nil,front: 40)
         trace.record(.selection,rows,front: 40,shareable: [w2,w3])
         #expect(trace.failure(.foreign).report == """
-        SnapDeck 1.0.0 b11 | foreign | stage=selection | crop=640.0x768.0 pt | target=-
+        SnapDeck 1.0.1 b14 | foreign | stage=selection | crop=640.0x768.0 pt | target=-
         selection front=same
         W1 other layer=20 xywh=-120.0,-160.0,1920.0,1080.0 alpha1000=1000 sc=absent
         W2 other layer=0 xywh=-120.0,-132.0,1920.0,960.0 alpha1000=1000 sc=exact

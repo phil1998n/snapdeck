@@ -14,11 +14,11 @@ SnapDeck is a native screenshot app for the Mac. Capture a region, a window or t
 
 [Deutsch](README.md) · English · [Website](https://pniebler.de) · [Install and build](docs/INSTALLATION.en.md)
 
-## SnapDeck 1.0.0 for macOS · Build 13
+## SnapDeck 1.0.1 for macOS · Build 14
 
-The Direct version and its checksum are available when [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) is published.
+In [v1.0.1](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.1), the setup buttons stay visible even on smaller displays.
 
-**[Download DMG](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256 checksum](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+**[Download DMG](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg)** · [SHA-256 checksum](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg.sha256)
 
 The Mac App Store version is waiting for review.
 
@@ -57,7 +57,7 @@ After [installation or a local build](docs/INSTALLATION.en.md), look for SnapDec
   </picture>
 </p>
 
-Build 13 views rendered with sample data. Switch languages under **Settings → General**.
+Setup from Build 14 and menu from Build 13, rendered with sample data. Switch languages under **Settings → General**.
 
 | Default shortcut | Action |
 | --- | --- |

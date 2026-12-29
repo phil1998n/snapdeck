@@ -1,4 +1,4 @@
-# Mitwirkende und Lizenzen · SnapDeck 1.0.0
+# Mitwirkende und Lizenzen · SnapDeck 1.0.1
 
 ## Idee und Entwicklung
 
@@ -34,7 +34,7 @@ https://developer.apple.com/sf-symbols/
 
 SnapDeck verteilt keine Apple-Schriftdateien oder SF-Symbolbibliotheken. Das App- und Menüleistenbild der lokalen Testausgabe kommt aus separat bereitgestellten Projektmedien. Die reine Quellfassung verwendet ohne diese Dateien Systemsymbole als Ersatz. Die Quellcodelizenz erteilt keine zusätzlichen Rechte an diesen Medien, Systembestandteilen oder Marken.
 
-# Credits and licenses · SnapDeck 1.0.0
+# Credits and licenses · SnapDeck 1.0.1
 
 ## Concept and development
 

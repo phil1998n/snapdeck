@@ -15,6 +15,6 @@ Das Skript für die Direktfassung liest die Grafiken zuerst aus einem eigenen Or
 
 The Direct build script uses a local `Brand/` override first, then `Artwork/`. The app also builds with system icons when both directories are absent. The DMG tool requires an app icon.
 
-Die Ansichten der Ersteinrichtung und des Menüs stammen aus den Oberflächentests von Build 13. Die Kurzfilme kombinieren gestaltete Retina-Motive mit Ausschnitten der SnapDeck-Produktanimation. Sie enthalten keine Tonspur.
+Die Ansichten der Ersteinrichtung und des Menüs stammen aus den Oberflächentests von Build 14 bzw. Build 13. Die Kurzfilme kombinieren gestaltete Retina-Motive mit Ausschnitten der SnapDeck-Produktanimation. Sie enthalten keine Tonspur.
 
-The setup and menu images come from Build 13 UI tests. The silent short videos combine Retina illustrations with excerpts from the SnapDeck product animation.
+The setup and menu images come from the UI tests for Build 14 and Build 13, respectively. The silent short videos combine Retina illustrations with excerpts from the SnapDeck product animation.

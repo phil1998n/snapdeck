@@ -60,17 +60,83 @@ extension Coordinator {
         if let onboarding {
             NSApp.activate()
             if onboarding.isMiniaturized { onboarding.deminiaturize(nil) }
+            (onboarding as? SetupWindow)?.refit()
             onboarding.makeKeyAndOrderFront(nil)
             return
         }
         let view = OnboardingView(access: access, icon: Image(nsImage: NSApp.applicationIconImage)) { [weak self] in
             self?.onboarding?.close()
         }
-        let w = window(tr("SnapDeck einrichten","Set Up SnapDeck"), size: OnboardingView.size,
-                       custom: true, view: view)
-        w.contentMinSize = OnboardingView.size
+        let w = SetupWindow(view: view, visible: { window in
+            (window?.screen ?? NSScreen.main)?.visibleFrame
+        })
         w.onClose = { [weak self] in self?.onboarding = nil }
         onboarding = w
+        NSApp.activate()
+        w.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// Keep AppKit in charge of the outer frame. A minimum measured at a very
+/// narrow SwiftUI proposal can be thousands of points tall for wrapped text.
+@MainActor final class SetupWindow: NSWindow {
+    var onClose: (() -> Void)?
+    private let screenBounds: (NSWindow?) -> NSRect?
+    private var fitting = false
+
+    static func placement(in area: NSRect, previous: NSRect? = nil) -> NSRect {
+        let inset = min(12, floor(min(area.width, area.height) / 10))
+        let bounds = area.insetBy(dx: inset, dy: inset)
+        let size = OnboardingView.size
+        let width = min(size.width, bounds.width)
+        let height = min(size.height, bounds.height)
+        let x = previous?.minX ?? floor(bounds.midX - width / 2)
+        let y = previous.map { $0.maxY - height } ?? floor(bounds.midY - height / 2)
+        return NSRect(x: min(max(bounds.minX, x), bounds.maxX - width),
+                      y: min(max(bounds.minY, y), bounds.maxY - height),
+                      width: width, height: height)
+    }
+
+    init<V: View>(view: V, visible: @escaping (NSWindow?) -> NSRect?) {
+        self.screenBounds = visible
+        let initial = visible(nil).map { Self.placement(in: $0) }
+        super.init(contentRect: initial ?? NSRect(origin: .zero, size: OnboardingView.size),
+                   styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                   backing: .buffered, defer: true)
+        isReleasedWhenClosed = false
+        isRestorable = false
+        title = tr("SnapDeck einrichten","Set Up SnapDeck")
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        isMovableByWindowBackground = true
+        collectionBehavior = [.fullScreenNone]
+        let host = NSHostingView(rootView: view.ignoresSafeArea().tint(Color.sdYellow))
+        host.sizingOptions = []
+        contentView = host
+        if let initial { setFrame(initial, display: false) } else { center() }
+        let nc = NotificationCenter.default
+        for event in [NSWindow.didChangeScreenNotification, NSWindow.didChangeBackingPropertiesNotification,
+                      NSWindow.didBecomeKeyNotification, NSWindow.didResizeNotification] {
+            nc.addObserver(self, selector: #selector(refit), name: event, object: self)
+        }
+        nc.addObserver(self, selector: #selector(refit),
+                       name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    @objc func refit() {
+        guard !fitting, !isMiniaturized, let area = screenBounds(self), !area.isEmpty else { return }
+        let target = Self.placement(in: area, previous: frame)
+        guard frame != target else { return }
+        fitting = true
+        defer { fitting = false }
+        setFrame(target, display: isVisible)
+    }
+
+    override func zoom(_ sender: Any?) { refit() }
+    override func close() {
+        NotificationCenter.default.removeObserver(self)
+        super.close()
+        onClose?()
     }
 }
 
@@ -126,7 +192,7 @@ struct OnboardingView: View {
         }
     }
 
-    var body: some View {
+    private var explanation: some View {
         VStack(alignment: .leading,spacing: 16) {
             HStack(spacing: 12) {
                 icon.resizable().frame(width: 68,height: 68).accessibilityHidden(true)
@@ -148,29 +214,45 @@ struct OnboardingView: View {
                 steps
             }.padding(16).background { SettingsSurface() }
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.secondary.opacity(0.2)))
-            Spacer(minLength: 0)
             if access.step != .ready {
                 Text(tr("Jederzeit unter Einstellungen → Berechtigungen verfügbar.",
                         "You can return anytime in Settings → Permissions.")).font(.callout).foregroundStyle(.secondary)
             }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ViewThatFits(in: .vertical) {
+                explanation.fixedSize(horizontal: false, vertical: true)
+                ScrollView(.vertical) {
+                    explanation.fixedSize(horizontal: false, vertical: true)
+                }.scrollBounceBehavior(.basedOnSize)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(spacing: 10) {
                 if access.step != .ready {
                     ActionChip(symbol: "clock",title: tr("Später","Later"),text: true,action: close)
+                        .keyboardShortcut(.cancelAction)
                 }
                 Spacer(minLength: 0)
                 switch access.step {
                 case .welcome:
                     ActionChip(symbol: "lock.open",title: tr("Zugriff anfragen","Request Access"),text: true,yellow: true) {
                         access.requestIfNeeded()
-                    }
+                    }.keyboardShortcut(.defaultAction)
                 case .settings, .manual:
                     ActionChip(symbol: "arrow.clockwise",title: tr("Erneut prüfen","Check Again"),text: true,action: access.refresh)
                     ActionChip(symbol: "gear",title: tr("Systemeinstellungen","System Settings"),text: true,yellow: true,action: access.openSettings)
+                        .keyboardShortcut(.defaultAction)
                 case .ready:
                     ActionChip(symbol: "checkmark",title: tr("Fertig","Done"),text: true,yellow: true,action: close)
+                        .keyboardShortcut(.defaultAction)
                 }
-            }
-        }.padding(.horizontal,26).padding(.top,40).padding(.bottom,24)
+            }.fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("setup.actions")
+        }.padding(.horizontal,20).padding(.top,36).padding(.bottom,18)
             .background(scheme == .dark ? Color.sdInk : Color.sdLight)
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in access.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in access.refresh() }

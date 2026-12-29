@@ -1,4 +1,4 @@
-# SnapDeck 1.0.0 für macOS · Build 13
+# SnapDeck 1.0.1 für macOS · Build 14
 
 [Übersicht](../README.md) · [English](INSTALLATION.en.md) · [Bedienung](BEDIENUNG.md)
 
@@ -6,11 +6,11 @@ SnapDeck läuft auf Macs mit Apple Silicon ab macOS 14. Die Mac-App-Store-Fassun
 
 ## Direktfassung installieren
 
-Das signierte und notarisierte DMG sowie die Prüfsumme sind ab Veröffentlichung von [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) verfügbar.
+Das [Release v1.0.1](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.1) enthält das signierte und notarisierte DMG mit Prüfsumme.
 
-**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg.sha256)
 
-1. Speichere beide Dateien im selben Ordner und führe dort `shasum -a 256 -c SnapDeck-1.0.0-Build13-arm64.dmg.sha256` aus. Brich bei einer Abweichung ab.
+1. Speichere beide Dateien im selben Ordner und führe dort `shasum -a 256 -c SnapDeck-1.0.1-Build14-arm64.dmg.sha256` aus. Brich bei einer Abweichung ab.
 2. Sichere offene Aufnahmen. Deaktiviere vor einem Austausch den Autostart und beende die laufende App.
 3. Öffne das DMG. Ziehe SnapDeck auf den Ordner **Programme** und wirf das Volume aus. Starte die App aus **Programme**. Lass bei einer Warnung die Schutzfunktionen von macOS aktiviert und prüfe die Herkunft.
 4. Wähle **Zugriff anfragen** für die Bildschirmaufnahme oder **Später** zum Bearbeiten lokaler Bilder. Über **Einstellungen → Berechtigungen → Einrichtung öffnen** gelangst du erneut zur Anleitung.

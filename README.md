@@ -14,11 +14,11 @@ SnapDeck ist eine native Screenshot-App für den Mac. Nimm einen Bereich, ein Fe
 
 Deutsch · [English](README.en.md) · [Website](https://pniebler.de) · [Installation und Build](docs/INSTALLATION.md)
 
-## SnapDeck 1.0.0 für macOS · Build 13
+## SnapDeck 1.0.1 für macOS · Build 14
 
-Die Direktfassung und ihre Prüfsumme sind mit der Veröffentlichung von [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) verfügbar.
+In [v1.0.1](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.1) bleibt die Aktionsleiste der Ersteinrichtung auch auf kleinen Bildschirmen sichtbar.
 
-**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg.sha256)
 
 Die Mac-App-Store-Fassung wartet auf Prüfung.
 
@@ -57,7 +57,7 @@ Nach der [Installation oder dem lokalen Build](docs/INSTALLATION.md) findest du 
   </picture>
 </p>
 
-Ansichten aus Build 13 mit Beispieldaten. Die Sprache wechselst du unter **Einstellungen → Allgemein**.
+Einrichtung aus Build 14 und Menü aus Build 13 mit Beispieldaten. Die Sprache wechselst du unter **Einstellungen → Allgemein**.
 
 | Standard-Kurzbefehl | Funktion |
 | --- | --- |

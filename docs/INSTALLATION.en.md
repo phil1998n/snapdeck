@@ -1,4 +1,4 @@
-# SnapDeck 1.0.0 for macOS · Build 13
+# SnapDeck 1.0.1 for macOS · Build 14
 
 [Overview](../README.en.md) · [Deutsch](INSTALLATION.md)
 
@@ -6,11 +6,11 @@ SnapDeck runs on Apple Silicon Macs with macOS 14 or later. The Mac App Store ve
 
 ## Install the Direct version
 
-The signed, notarized DMG and its checksum are available once [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) is published.
+The [v1.0.1 release](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.1) includes the signed, notarized DMG and its checksum.
 
-**[Download DMG](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256 checksum](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+**[Download DMG](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg)** · [SHA-256 checksum](https://github.com/phil1998n/snapdeck/releases/download/v1.0.1/SnapDeck-1.0.1-Build14-arm64.dmg.sha256)
 
-1. Save both files in the same folder and run `shasum -a 256 -c SnapDeck-1.0.0-Build13-arm64.dmg.sha256` there. Stop if the checksum differs.
+1. Save both files in the same folder and run `shasum -a 256 -c SnapDeck-1.0.1-Build14-arm64.dmg.sha256` there. Stop if the checksum differs.
 2. Save open captures. Before replacing a previous installation, disable launch at login and quit the running app.
 3. Open the DMG. Drag SnapDeck to **Applications**, eject the volume and launch SnapDeck from **Applications**. If macOS displays a warning, keep system protections enabled and verify the source.
 4. Choose **Request Access** for screen recording or **Later** to work with local images. Reopen the guide under **Settings → Permissions → Open Setup**.

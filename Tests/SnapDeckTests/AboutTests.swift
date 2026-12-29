@@ -13,7 +13,7 @@ import Testing
         let data = try Data(contentsOf: root.appendingPathComponent("Resources/Info.plist"))
         let plist = try #require(try PropertyListSerialization.propertyList(from: data,format: nil) as? [String:Any])
         let actual = AppRelease(info: plist)
-        #expect(actual.version == "1.0.0" && actual.build == "13")
+        #expect(actual.version == "1.0.1" && actual.build == "14")
     }
 
     @Test func offlineDocumentsMatchProjectLinks() throws {
