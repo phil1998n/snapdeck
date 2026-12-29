@@ -210,20 +210,50 @@ struct PinView: View {
 }
 
 @MainActor final class Readout: ObservableObject {
+    enum Phase: Equatable {
+        case working(Recognition.Pass), found(String), empty, failed(String), timedOut, changed
+    }
+    let started = ContinuousClock.now
+    @Published var phase: Phase = .working(.original)
     var canCopy: () -> Bool = { false }
-    @Published var result: String?
-    @Published var problem: String?
+    var cancel: () -> Void = {}
+    var retry: () -> Void = {}
+    var pending: Bool { if case .working = phase { return true }; return false }
+    var message: String {
+        switch phase {
+        case .working(.original): return tr("Text und QR-Codes werden lokal erkannt …", "Recognizing text and QR codes on this Mac…")
+        case .working(.contrast): return tr("Prüfe mit mehr Kontrast …", "Checking with increased contrast…")
+        case let .working(.section(i, count)):
+            return tr("Prüfe Abschnitt \(i) von \(count) …", "Checking section \(i) of \(count)…")
+        case .found(let text): return text
+        case .empty: return tr("Kein Text oder QR-Code erkannt", "No text or QR code found")
+        case .failed(let reason): return reason
+        case .timedOut: return tr("Die Erkennung dauert zu lange.", "Recognition is taking too long.")
+        case .changed: return tr("Die Aufnahme wurde verändert oder entfernt.", "This shot was changed or removed.")
+        }
+    }
 }
 
 struct ReadoutView: View {
     @ObservedObject var state: Readout
     @LocalState private var copied = false
     var body: some View {
-        VStack {
-            if let issue = state.problem { Text(issue) }
-            else if let result = state.result {
+        VStack(spacing: 16) {
+            switch state.phase {
+            case .working:
+                ProgressView(state.message)
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let seconds = state.started.duration(to: .now).components.seconds
+                    if seconds >= 1 {
+                        Text(tr("Bisher \(seconds) s · Größere Bilder können länger dauern.",
+                                "Elapsed \(seconds) s · Larger images may take longer."))
+                            .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+                Button(tr("Abbrechen","Cancel"), action: state.cancel).keyboardShortcut(.cancelAction)
+            case .found(let result):
                 ScrollView {
-                    Text(result.isEmpty ? tr("Kein Text oder Code erkannt.", "No text or code found.") : result)
+                    Text(verbatim: result).multilineTextAlignment(.leading)
                         .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding()
                 }.background(.background, in: RoundedRectangle(cornerRadius: 12))
                 HStack {
@@ -234,10 +264,26 @@ struct ReadoutView: View {
                         let pb = NSPasteboard.general
                         pb.prepareForNewContents(with: .currentHostOnly)
                         copied = pb.setString(result, forType: .string)
-                    }.disabled(result.isEmpty)
+                    }
                 }
-            } else { ProgressView(tr("Erkennung läuft …","Recognizing…")) }
-        }.padding(20).padding(.top, 24).frame(maxWidth: .infinity,maxHeight: .infinity)
+            default:
+                Image(systemName: state.phase == .empty ? "text.viewfinder" : "exclamationmark.triangle")
+                    .font(.largeTitle).foregroundStyle(.secondary)
+                Text(state.message).font(.headline)
+                if state.phase == .empty || state.phase == .timedOut {
+                    Text(tr("Wähle einen kleineren Bereich mit gut lesbarem Text oder einem vollständigen QR-Code.",
+                            "Select a smaller area with legible text or a complete QR code."))
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button(tr("Schließen","Close"), action: state.cancel).keyboardShortcut(.cancelAction)
+                    if state.phase != .changed {
+                        Button(tr("Erneut versuchen","Try Again"), action: state.retry)
+                    }
+                }
+            }
+        }.multilineTextAlignment(.center).padding(20).padding(.top, 24)
+            .frame(maxWidth: .infinity,maxHeight: .infinity)
     }
 }
 

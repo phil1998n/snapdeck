@@ -149,7 +149,7 @@ final class CaptureController: NSObject {
     private var watchdog: Task<Void, Never>?
     private var overlay: CapturePanel?
     private var scroll: ScrollArea?
-    private var requestedPermission = false
+    let screenAccess = ScreenAccess()
 
     func start(_ mode: CaptureMode, displayID: CGDirectDisplayID? = nil,
                trigger: CaptureTrigger = .menu, completion: @escaping Completion) {
@@ -168,14 +168,9 @@ final class CaptureController: NSObject {
         guard let selected, let screen = screens.first(where: {
             ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == selected
         }), let display = CaptureDisplay(screen) else { finish(.failure(CaptureError.display)); return }
-        if !CGPreflightScreenCaptureAccess() {
-            if !requestedPermission {
-                requestedPermission = true
-                _ = CGRequestScreenCaptureAccess()
-            }
-            guard session == id else { return }
-            guard CGPreflightScreenCaptureAccess() else { finish(.failure(CaptureError.permission)); return }
-        }
+        let allowed = screenAccess.requestIfNeeded()
+        guard session == id else { return }
+        guard allowed else { finish(.failure(CaptureError.permission)); return }
         begin(display, id: id) { [self] id in
             let content = try await available(on: display)
             let windows = candidates(content, display)

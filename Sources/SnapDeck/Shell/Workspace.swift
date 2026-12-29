@@ -154,7 +154,7 @@ struct LibraryView: View {
                 for item in store.all {
                     try Task.checkCancellation()
                     guard let image = try? store.render(item) else { continue }
-                    let text = try? await Recognition.scan(image)
+                    let text = try? await Recognition.search(image)
                     try Task.checkCancellation()
                     if text?.localizedCaseInsensitiveContains(query) == true { matches.insert(item.id) }
                 }

@@ -9,15 +9,24 @@ import UniformTypeIdentifiers
     @Published var privacyRequest: UUID?
     let hotkeys = Hotkeys()
     var status: NSStatusItem!
+    var statusPopover: NSPopover?
+    var statusContext: NSMenu?
+    var showingExtras = false
     var deckPanel: NSPanel?
     var editor: NSWindow?
     var library: NSWindow?
     var movieWindow: NSWindow?
     var settings: NSWindow?
+    var onboarding: NSWindow?
     var pins: [UUID: NSPanel] = [:]
     var reading: NSWindow?
     var readingID: UUID?
     var recognition: Task<Void, Never>?
+    private var readDeadline: Task<Void, Never>?
+    private(set) var readout: Readout?
+    var presentReadout: ((String, Readout) -> Void)?
+    var recognitionLimit: Duration = .seconds(60)
+    var scanText: (CGImage, @escaping Recognition.Progress) async throws -> String = Recognition.scan
     var delayed: Task<Void, Never>?
     private var countdown: NSPanel?
     private var countdownEscape = false
@@ -111,6 +120,7 @@ import UniformTypeIdentifiers
                     self.copyToken = UUID()
                     self.sessionGeneration = UUID()
                     self.stopReading()
+                    self.closeStatusMenu()
                     self.invalidateMenu()
                     for panel in self.pins.values { panel.orderOut(nil) }
                 }
@@ -123,21 +133,26 @@ import UniformTypeIdentifiers
                 }
             }.store(in: &subscriptions)
         }
+        center.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification))
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.closeStatusMenu() }
+            }.store(in: &subscriptions)
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .sink { [weak self] _ in
                 Task { @MainActor in
                     guard let self else { return }
+                    self.closeStatusMenu()
                     if self.delayed != nil { self.abortCapture() }
                     else if !self.capturing && self.deckPanel?.isVisible == true { self.deckChanged() }
                 }
             }.store(in: &subscriptions)
-        if !prefs.bool(forKey: "started") {
-            prefs.set(true, forKey: "started")
-            showSettings()
-        }
+        firstLaunch(started: prefs.bool(forKey: "started"),
+                    markStarted: { prefs.set(true, forKey: "started") }, present: showOnboarding)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if onboarding != nil { showOnboarding(); return false }
         if store.deck.isEmpty { showSettings() } else { showDeck(true) }
         return true
     }
@@ -146,7 +161,7 @@ import UniformTypeIdentifiers
     func applicationWillTerminate(_ notification: Notification) {
         barrier.suspend(.termination)
         abortCapture()
-        recognition?.cancel()
+        stopReading()
         hotkeys.unregister()
     }
 
@@ -269,6 +284,7 @@ import UniformTypeIdentifiers
             return
         }
         status?.button?.toolTip = "SnapDeck"
+        closeStatusMenu()
         presentationTarget = target
         capturing = true
         lastMode = mode
@@ -325,7 +341,6 @@ import UniformTypeIdentifiers
     }
 
     func presentAccepted(_ shot: Shot,open: Bool) {
-        if shot.mode == .text { recognize(shot) }
         if shot.mode == .measure || shot.mode == .color {
             shot.doc.selectTool(shot.mode.rawValue)
             if shot.mode == .color, shot.doc.scene.source.width == 1, shot.doc.scene.source.height == 1,
@@ -335,6 +350,7 @@ import UniformTypeIdentifiers
             }
             edit(shot)
         } else if open || prefs.bool(forKey: "autoEdit") { edit(shot) }
+        if shot.mode == .text { recognize(shot) }
     }
 
     func chooseFolder() -> URL? {
@@ -481,42 +497,91 @@ import UniformTypeIdentifiers
     }
 
     func stopReading() {
-        recognition?.cancel()
-        recognition = nil
-        readingID = nil
         let prior = reading
         reading = nil
+        readout = nil
+        readingID = nil
+        recognition?.cancel()
+        recognition = nil
+        readDeadline?.cancel()
+        readDeadline = nil
         prior?.close()
     }
 
     func recognize(_ item: Shot) {
         guard store.isLive(item), !suspended else { return }
         stopReading()
+        let state = Readout()
+        readout = state
         readingID = item.id
         let rev = item.doc.revision
-        do {
-            let frame = try store.render(item)
-            let state = Readout()
-            state.canCopy = { [weak self,weak item] in
-                guard let self, let item else { return false }
-                return !self.suspended && self.readingID == item.id && self.store.isLive(item)
-                    && item.doc.revision == rev && item.doc.pendingRegion == nil
+        state.canCopy = { [weak self, weak item, weak state] in
+            guard let self, let state, self.readout === state, let item else { return false }
+            return !self.suspended && self.store.isLive(item) &&
+                item.doc.revision == rev && item.doc.pendingRegion == nil
+        }
+        state.cancel = { [weak self, weak state] in
+            guard let self, let state, self.readout === state else { return }
+            self.stopReading()
+        }
+        state.retry = { [weak self, weak item, weak state] in
+            guard let self, let state, self.readout === state, let item else { return }
+            self.recognize(item)
+        }
+
+        let title = item.mode == .text ? CaptureMode.text.command : tr("Text und QR-Codes", "Text and QR Codes")
+        if let presentReadout {
+            presentReadout(title, state)
+        } else {
+            let panel = window(title, size: CGSize(width: 520, height: 360), view: ReadoutView(state: state))
+            reading = panel
+            panel.onClose = { [weak self, weak state] in
+                guard let self, let state, self.readout === state else { return }
+                self.reading = nil
+                self.stopReading()
             }
-            reading = window(item.mode == .text ? CaptureMode.text.command : tr("Text und QR-Codes", "Text and QR Codes"),
-                             size: CGSize(width: 520, height: 360), view: ReadoutView(state: state))
-            (reading as? CloseWindow)?.onClose = { [weak self] in
-                self?.recognition?.cancel()
-                self?.recognition = nil
-                self?.readingID = nil
-                self?.reading = nil
+        }
+
+        // A separate deadline lets the window recover even if Vision is
+        // still inside perform(). Late results cannot mutate another request.
+        let limit = recognitionLimit
+        readDeadline = Task { [weak self, weak state] in
+            do { try await Task.sleep(for: limit) } catch { return }
+            guard let self, let state, self.readout === state, state.pending else { return }
+            state.phase = .timedOut
+            self.recognition?.cancel()
+            self.recognition = nil
+            self.readDeadline = nil
+        }
+        let scan = scanText
+        recognition = Task(priority: .userInitiated) { [weak self, weak item, weak state] in
+            guard let state, !Task.isCancelled, self?.readout === state else { return }
+            defer {
+                if self?.readout === state {
+                    self?.readDeadline?.cancel()
+                    self?.readDeadline = nil
+                    self?.recognition = nil
+                }
             }
-            recognition = Task { [weak self, weak item] in
-                do {
-                    let text = try await Recognition.scan(frame)
-                    guard !Task.isCancelled, let item, self?.store.isLive(item) == true, self?.readingID == item.id, rev == item.doc.revision else { return }
-                    state.result = text
-                } catch { if !Task.isCancelled { state.problem = error.localizedDescription } }
+            do {
+                guard let item, let store = self?.store, item.doc.revision == rev else {
+                    state.phase = .changed
+                    return
+                }
+                let frame = try store.render(item)
+                let value = try await scan(frame) { [weak state] pass in
+                    Task { @MainActor in
+                        guard let state, state.pending else { return }
+                        state.phase = .working(pass)
+                    }
+                }
+                guard !Task.isCancelled, self?.readout === state, state.pending else { return }
+                guard state.canCopy() else { state.phase = .changed; return }
+                state.phase = value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .empty : .found(value)
+            } catch {
+                guard !Task.isCancelled, self?.readout === state, state.pending else { return }
+                state.phase = .failed(error.localizedDescription)
             }
-        } catch { self.error(error) }
+        }
     }
 }

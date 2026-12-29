@@ -134,6 +134,7 @@ struct KeyChord: Codable, Hashable {
 
 extension Coordinator: NSMenuDelegate {
     func performCommand(_ index: Int, trigger: CaptureTrigger = .menu) {
+        closeStatusMenu()
         if index == 99 {
             if let scroll {
                 if !scroll.stopped { abortCapture() }
@@ -152,8 +153,13 @@ extension Coordinator: NSMenuDelegate {
             begin(command.mode,on: command.target)
             return
         }
-        switch sender.tag {
-        case 0...8: performCommand(sender.tag)
+        runMenuAction(sender.tag,represented: sender.representedObject)
+    }
+
+    func runMenuAction(_ tag: Int, represented: Any? = nil) {
+        closeStatusMenu()
+        switch tag {
+        case 0...8: performCommand(tag)
         case 10: openImages()
         case 11: showSettings()
         case 12: NSApp.terminate(nil)
@@ -168,7 +174,7 @@ extension Coordinator: NSMenuDelegate {
         case 21: scroll?.finish()
         case 22: showGIF()
         default:
-            if let id = sender.representedObject as? UUID, let item = store.all.first(where: { $0.id == id }) { edit(item) }
+            if let id = represented as? UUID, let item = store.all.first(where: { $0.id == id }) { edit(item) }
         }
     }
 
@@ -182,6 +188,10 @@ extension Coordinator: NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        populateStatusMenu(menu,targets: DisplayTarget.connected())
+    }
+
+    func populateStatusMenu(_ menu: NSMenu, targets: [DisplayTarget]) {
         menu.removeAllItems()
         if capturing || scroll != nil {
             if scroll != nil { add(menu,tr("Scrollbild abschließen","Finish Scroll Capture"),21,"checkmark.circle") }
@@ -193,11 +203,12 @@ extension Coordinator: NSMenuDelegate {
             let title = i == 3 && scroll != nil ? tr("Nächstes Teilbild","Next Frame") : hotkeys.label(i)
             add(menu,title + (suffix.isEmpty ? "" : "      " + suffix),i,icon)
         }
-        for (i,mode) in CaptureMode.allCases.enumerated() {
-            if i == 4 { menu.addItem(.separator()) }
-            command(i,mode.symbol)
+        if !showingExtras {
+            for (i,mode) in CaptureMode.allCases.enumerated() {
+                if i == 4 { menu.addItem(.separator()) }
+                command(i,mode.symbol)
+            }
         }
-        let targets = DisplayTarget.connected()
         if targets.count > 1 {
             let item = add(menu,tr("Anzeige wählen", "Choose Display"),101,"display.2")
             let choices = NSMenu()
@@ -210,12 +221,14 @@ extension Coordinator: NSMenuDelegate {
                 }
             }
         }
-        menu.addItem(.separator())
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
         add(menu,tr("Letzte Aufnahmeart wiederholen","Repeat Capture Mode"),13,"arrow.clockwise")
         add(menu,tr("Bild öffnen …","Open Image…"),10,"photo",key:"o")
         add(menu,tr("Scrollbilder verbinden …","Stitch Scroll Images…"),19,"rectangle.split.1x2")
+        if showingExtras && store.all.count < 2 && store.deck.isEmpty { return }
         menu.addItem(.separator())
         if store.all.count >= 2 { add(menu,tr("GIF erstellen …","Create GIF…"),22,"film") }
+        if showingExtras && store.deck.isEmpty { return }
         menu.addItem(.sectionHeader(title: tr("Im Deck","In Deck") + "   ·   \(store.deck.count)"))
         for shot in store.deck.prefix(3) where store.isLive(shot) && !suspended {
             let item = add(menu,shot.title,100)
@@ -225,6 +238,7 @@ extension Coordinator: NSMenuDelegate {
                 item.image = NSImage(cgImage: thumb,size: .init(width: CGFloat(thumb.width)*ratio, height: CGFloat(thumb.height)*ratio))
             }
         }
+        if showingExtras { return }
         command(7,"square.stack.3d.up")
         command(8,"square.grid.2x2")
         menu.addItem(.separator())
@@ -232,7 +246,7 @@ extension Coordinator: NSMenuDelegate {
         add(menu,tr("SnapDeck beenden","Quit SnapDeck"),12,"power",key:"q")
     }
     func invalidateMenu(_ id: UUID? = nil) {
-        guard let menu = status?.menu else { return }
+        guard let menu = statusContext else { return }
         var invalidated = false
         for item in menu.items where item.tag == 100 && (id == nil || item.representedObject as? UUID == id) {
             if item.image != nil { invalidated = true }
@@ -247,10 +261,10 @@ extension Coordinator: NSMenuDelegate {
     }
 
     func setupMenus() {
-        let menu = NSMenu()
-        menu.addItem(withTitle: "SnapDeck",action: nil,keyEquivalent: "")
-        menu.delegate = self
-        status.menu = menu
+        closeStatusMenu()
+        status.button?.target = self
+        status.button?.action = #selector(toggleStatusMenu(_:))
+        status.button?.sendAction(on: [.leftMouseUp,.rightMouseUp])
         let main = NSMenu()
         func submenu(_ title: String) -> NSMenu {
             let sub = NSMenu(title: title)

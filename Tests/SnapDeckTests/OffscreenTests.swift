@@ -113,10 +113,28 @@ import Testing
         let guide = PermissionGuide(snapshot: .init(screen: !de),open: { _ in },refresh: {})
         try inspect(guide.background(bg),"permissions-" + code,496,222,scheme)
         let icon = ProcessInfo.processInfo.environment["SNAPDECK_TEST_ICON"].flatMap { NSImage(contentsOfFile: $0) }
+        for theme in [ColorScheme.light, .dark] {
+            let menu = StatusMenuView(keys: owner.hotkeys,store: owner.store,
+                icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "app"), live: false,
+                choose: { _ in Issue.record("Rendering invoked an action") }, dismiss: {})
+            let size = StatusMenuView.size
+            try inspect(menu,"menu-" + code + (theme == .dark ? "-dark" : "-light"),
+                        Int(size.width),Int(size.height),theme)
+        }
+        for step in ScreenAccess.Step.allCases {
+            let access = ScreenAccess(read: { step == .ready }, request: {}, open: { false })
+            access.refresh()
+            if step == .settings || step == .manual { access.requestIfNeeded() }
+            if step == .manual { access.openSettings() }
+            #expect(access.step == step)
+            let setup = OnboardingView(access: access,icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "app"),close: {})
+            let size = OnboardingView.size
+            try inspect(setup,"onboarding-\(step)-" + code,Int(size.width),Int(size.height),scheme)
+        }
         let about = VStack {
             SettingsNavigation(tab: .constant(5)) {}
             AboutSettings(icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "app"),
-                          release: AppRelease(info: ["CFBundleShortVersionString":"1.0.0","CFBundleVersion":"11"])).padding(26)
+                          release: AppRelease(info: ["CFBundleShortVersionString":"1.0.0","CFBundleVersion":"13"])).padding(26)
             Spacer()
         }.background(bg)
         try inspect(about,"about-" + code,580,790,scheme)

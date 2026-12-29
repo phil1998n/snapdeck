@@ -101,14 +101,19 @@ struct PreferencesView: View {
             block(tr("Sprache","Language")) {
                 SettingsChoices(title: tr("Sprache","Language"),selection: $language,options: SettingsOptions.languages).padding(.vertical,12)
             }
-            Text(tr("Bei der ersten Aufnahme fragt SnapDeck nach der Freigabe. Unter „Berechtigungen“ kannst du sie prüfen. Nutze die Vorschau zum Kopieren oder Sichern.",
-                    "SnapDeck asks for screen recording access on first capture. Check access under Permissions. Use the preview to copy or save.")).foregroundStyle(.secondary)
+            Text(tr("Unter „Berechtigungen“ kannst du die Bildschirmaufnahme einrichten. Nutze die Vorschau zum Kopieren oder Sichern.",
+                    "Set up screen recording under Permissions. Use the preview to copy or save.")).foregroundStyle(.secondary)
         }
     }
 
     private var permissions: some View {
         block(tr("Berechtigungen","Permissions")) {
             PrivacySection(status: app.privacyStatus) { app.openPrivacy($0) }
+            Divider()
+            row(tr("Bildschirmaufnahme","Screen Recording")) {
+                ActionChip(symbol: "questionmark.circle",title: tr("Einrichtung öffnen","Open Setup"),
+                           text: true,action: app.showOnboarding)
+            }
         }
     }
 
@@ -347,7 +352,7 @@ struct SettingsNavigation: View {
     }
 }
 
-private struct SettingsSurface: View {
+struct SettingsSurface: View {
     @Environment(\.colorScheme) var scheme
     var body: some View {
         RoundedRectangle(cornerRadius: 14).fill(scheme == .dark ? Color.sdDark : Color.white)

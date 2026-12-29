@@ -1,0 +1,65 @@
+# SnapDeck
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/readme-header-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/readme-header-light.png">
+  <img alt="SnapDeck – capture, stack, crop and mark up screenshots on your Mac" src="docs/media/readme-header-light.png">
+</picture>
+
+**Screenshots that stack up.**
+
+SnapDeck is a native screenshot app for the Mac. Capture a region, a window or the entire screen, edit the result and share it when you choose. Your captures stay local to your Mac unless you choose to share them.
+
+**Apple Silicon · macOS 14+ · English / Deutsch · GPL-3.0-only**
+
+[Deutsch](README.md) · English
+
+> SnapDeck 1.0.0 is being prepared for release. No public download is available yet.
+
+## Features
+
+- **Capture:** select a region, a window or the full screen. Assemble scrolling captures by manually scrolling and adding successive frames.
+- **Stack:** shots appear in a small floating deck that expands upward on hover. Copy, pin, drag as a PNG file, save or remove a shot directly.
+- **Crop:** eight handles, a movable crop frame and exact pixel values. Undo changes when needed.
+- **Annotate and redact:** arrows, lines, shapes, text, highlights and numbered markers. Opaque black masks in rendered exports.
+- **Text and QR:** on-device text and QR recognition. Detected links never open automatically.
+- **Tools:** color picker, pixel measurement, zoom, resize, rotation, backgrounds, shadows and GIF creation from multiple shots.
+- **Library:** an optional temporary cache keeps captures in memory for up to one hour. Explicitly saved files are retained.
+
+![SnapDeck: annotate and redact, stack, customize shortcuts and crop precisely](docs/media/readme-features.png)
+
+*Designed feature overview based on SnapDeck offscreen renderings with fictional example content.*
+
+## Getting started
+
+For a direct installation, open the DMG, drag SnapDeck to **Applications** and open it from there. Skip this step if you installed SnapDeck through the App Store.
+
+1. On first launch, choose **Request Access** or **Later**. Return to the screen recording guide anytime under **Settings → Permissions → Open Setup**. You can edit local images without granting access.
+2. Select **Capture Area** from the menu bar or press `⌥⇧1`. Choose your language under **Settings → General**.
+3. Captures appear in the deck. Click the preview to edit it or use the actions to copy, save or drag it to a destination.
+4. Save important shots before quitting. Unsaved captures and edits cannot be recovered after quitting.
+
+| Default shortcut | Action |
+| --- | --- |
+| `⌥⇧1` / `2` / `3` | Capture area / window / screen |
+| `⌥⇧4` | Manual scrolling capture |
+| `⌥⇧5` / `6` / `7` | Text and QR / measure / color |
+| `⌥⇧D` / `B` | Expand deck / open library |
+
+Global shortcuts are customizable. [Detailed guide in German](docs/BEDIENUNG.md)
+
+## Local and private
+
+SnapDeck requires no account and has no telemetry, upload service or cloud service of its own. Optional caching is off by default; when enabled, the one-hour expiry is measured from the time of capture. SnapDeck cannot identify every synchronization service, so review your export or copy destination. Redaction masks are opaque in rendered exports, while original pixels may remain in memory for Undo. Check each exported file before sharing it.
+
+[Privacy](PRIVACY.md) · [Credits and licenses](CREDITS.md)
+
+## Development and support
+
+Native Swift, AppKit and SwiftUI. SnapDeck targets Apple Silicon; there is no Intel version. Separate archives for direct distribution and the planned Mac App Store release are being tested. Public installation and reproducible build instructions will accompany the approved release.
+
+Questions or a bug report? Include the steps to reproduce it, the SnapDeck version and macOS version. Please omit confidential screenshots, passwords or private paths.
+
+**Philipp Niebler** · [Website](https://pniebler.de) · [dev@pniebler.de](mailto:dev@pniebler.de)
+
+The source code is licensed under the [GNU General Public License version 3](LICENSE), version 3 only (GPL-3.0-only).

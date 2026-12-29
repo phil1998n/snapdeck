@@ -5,7 +5,7 @@
 <key>CFBundleIdentifier</key><string>io.github.phil1998n.SnapDeck.Login</string>
 <key>CFBundleExecutable</key><string>SnapDeckLogin</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>11</string>
+<key>CFBundleVersion</key><string>13</string>
 <key>CFBundleShortVersionString</key><string>1.0.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSBackgroundOnly</key><true/>

@@ -11,3 +11,10 @@ xcuserdata/
 *.log
 .env
 .env.*
+
+Brand/
+*.p8
+*.p12
+*.provisionprofile
+*.mobileprovision
+*.xcresult/

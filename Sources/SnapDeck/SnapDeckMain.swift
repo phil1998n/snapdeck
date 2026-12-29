@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import ImageIO
 import LoginPolicy
 
@@ -15,12 +16,46 @@ import LoginPolicy
                     exit(1)
                 }
             }
-            dispatchMain()
+            // AppKit requires the physical main thread with current macOS SDKs.
+            // Keep the run loop alive without launching NSApplication or a window.
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 60))
+            print("FAIL synthetic self-test timed out")
+            exit(1)
         }
         let app = NSApplication.shared
         let coordinator = Coordinator()
         app.delegate = coordinator
         withExtendedLifetime(coordinator) { app.run() }
+    }
+
+    // Exercise the same editor action on a synthetic scroll image. Replace
+    // only the window presentation, never open a capture or touch the pasteboard.
+    @MainActor private static func checkReadout() async throws {
+        guard let c = CGContext(data: nil, width: 1000, height: 10000, bitsPerComponent: 8, bytesPerRow: 4000,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { throw DeckFailure.unavailable }
+        c.setFillColor(gray: 1, alpha: 1)
+        c.fill(CGRect(x:0,y:0,width:1000,height:10000))
+        let font = CTFontCreateWithName("HelveticaNeue" as CFString,24,nil)
+        for (i,text) in ["München im Frühling","Summer Garden"].enumerated() {
+            let line = NSAttributedString(string:text,attributes:[
+                NSAttributedString.Key(kCTFontAttributeName as String):font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String):CGColor(gray:0,alpha:1)
+            ])
+            c.textPosition = CGPoint(x:38,y:9984-(i+1)*38)
+            CTLineDraw(CTLineCreateWithAttributedString(line),c)
+        }
+        let app = Coordinator()
+        app.presentReadout = { _,_ in }
+        guard let image = c.makeImage() else { throw DeckFailure.unavailable }
+        let item = try app.store.insert(CaptureResult(image:image,mode:.scroll))
+        let start = ContinuousClock.now
+        app.recognize(item)
+        await app.recognition?.value
+        guard app.readout?.phase == .found("München im Frühling\nSummer Garden") else { throw MediaIssue.recognition }
+        print("PASS OCR · editor / 1000x10000 / DE+EN", start.duration(to:.now))
+        app.stopReading()
     }
 
     // Exercise the packaged executable without creating an application, a window or a permission prompt.
@@ -86,6 +121,11 @@ import LoginPolicy
               LoginMode.firstLogin.shouldOpen(boot: 2,selected: 1,completed: 0),
               !LoginMode.firstLogin.shouldOpen(boot: 2,selected: 1,completed: 2) else { throw DeckFailure.unavailable }
         if Bundle.main.bundleURL.pathExtension == "app" {
+            let helperURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/SnapDeckLogin.app")
+            guard Bundle.main.bundleIdentifier == LoginMode.mainID,
+                  Bundle(url: helperURL)?.bundleIdentifier == LoginMode.helperID,
+                  LoginMode.parent(of: helperURL)?.standardizedFileURL.path == Bundle.main.bundleURL.standardizedFileURL.path
+            else { print("FAIL host and embedded helper identity"); throw DeckFailure.unavailable }
             let release = AppRelease.current
             guard release.version != "–", release.build != "–" else { throw DeckFailure.unavailable }
             for doc in AboutDocument.allCases {
@@ -97,6 +137,7 @@ import LoginPolicy
             }
             print("PASS bundled notices · GPL v3 / privacy / credits · \(release.version) build \(release.build)")
         }
+        try await checkReadout()
         let owner = Coordinator()
         let id = UUID(), startApproval = ContinuousClock.now
         var prompt = ScrollApproval(request: id,target: 40,own: 20,now: startApproval)
@@ -122,6 +163,7 @@ import LoginPolicy
     }
 
     @MainActor private static func releaseTest(_ image: CGImage) throws {
+        guard Thread.isMainThread else { throw DeckFailure.unavailable }
         for mode in [CaptureMode.region,.scroll] {
             var results = [CaptureChoice]()
             let view = CaptureSelection(size: CGSize(width: 160,height: 90),image: image,
