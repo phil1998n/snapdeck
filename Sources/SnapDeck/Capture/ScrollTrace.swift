@@ -17,7 +17,7 @@ struct ScrollDiagnostic: LocalizedError {
     var errorDescription: String? { reason.errorDescription }
 
     static func interruption(at stage: ScrollTrace.Stage) -> Self {
-        Self(reason: .interrupted,report: "SnapDeck 0.3.0 b10 | interrupted | stage=\(stage.rawValue)")
+        Self(reason: .interrupted,report: "SnapDeck 1.0.0 b11 | interrupted | stage=\(stage.rawValue)")
     }
 
     @MainActor func pasteboardItem() -> NSPasteboardItem? {
@@ -102,7 +102,7 @@ struct ScrollDiagnostic: LocalizedError {
     func mark(_ phase: Stage) { stage = phase }
 
     func failure(_ reason: ScrollSelectionError) -> ScrollDiagnostic {
-        let header = "SnapDeck 0.3.0 b10 | \(reason) | stage=\(stage.rawValue) | crop=\(number(region.width))x\(number(region.height)) pt | target=\(target == nil ? "-" : "W1")"
+        let header = "SnapDeck 1.0.0 b11 | \(reason) | stage=\(stage.rawValue) | crop=\(number(region.width))x\(number(region.height)) pt | target=\(target == nil ? "-" : "W1")"
         let source = trigger.map { $0 == .shortcut ? " trigger=shortcut" : " trigger=menu" } ?? ""
         return ScrollDiagnostic(reason: reason,report: ([header + source] + entries).joined(separator: "\n"),localOwners: localOwners)
     }

@@ -105,7 +105,7 @@ import Testing
     #expect(rect == CGRect(x: 276,y: 140,width: 400,height: 340))
     let window = make(.window)
     window.mouseDown(with: try mouse(.leftMouseDown,200,170))
-    guard case .window(let selected) = results.last else { Issue.record("Missing selected window"); return }
+    guard case .window(let selected,_) = results.last else { Issue.record("Missing selected window"); return }
     #expect(selected.id == 527)
     let cancel = make(.text)
     cancel.keyDown(with: try key(53))

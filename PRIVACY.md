@@ -1,4 +1,4 @@
-# Datenschutz · SnapDeck 0.3.0
+# Datenschutz · SnapDeck 1.0.0
 
 Stand 29. Dezember 2026 · Philipp Niebler
 
@@ -24,7 +24,7 @@ Eine manuell kopierte Scrolldiagnose enthält technische Zustandsdaten wie relat
 
 Website, GitHub und externe Nachweise werden nur nach deinem Klick im Browser geöffnet. Dabei gelten die Datenschutzregeln der jeweiligen Anbieter. Der Zugriff auf ein privates Repository kann eine Anmeldung bei GitHub erfordern. Die Hinweise in der App sind auch offline verfügbar.
 
-# Privacy · SnapDeck 0.3.0
+# Privacy · SnapDeck 1.0.0
 
 29 December 2026 · Philipp Niebler
 

@@ -23,13 +23,18 @@ import LoginPolicy
         guard mode.shouldOpen(boot: boot,selected: settings.integer(forKey: LoginMode.selectedBoot),
                               completed: UserDefaults.standard.integer(forKey: LoginMode.completedBoot)) else { return }
         // Registration itself can start the helper while the main app is open.
-        if NSRunningApplication.runningApplications(withBundleIdentifier: LoginMode.mainID).isEmpty {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: LoginMode.mainID)
+        let expected = parent.resolvingSymlinksInPath().standardizedFileURL
+        if running.isEmpty {
             let config = NSWorkspace.OpenConfiguration()
             config.activates = false
             config.addsToRecentItems = false
             config.createsNewApplicationInstance = false
             guard let opened = try? await NSWorkspace.shared.openApplication(at: parent,configuration: config),
-                  opened.bundleIdentifier == LoginMode.mainID else { return }
+                  opened.bundleIdentifier == LoginMode.mainID,
+                  opened.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == expected else { return }
+        } else if !running.contains(where: { $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == expected }) {
+            return
         }
         if let boot { UserDefaults.standard.set(boot,forKey: LoginMode.completedBoot) }
     }

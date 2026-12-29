@@ -16,9 +16,17 @@ import Combine
     @Published var didCopyDiagnostic = false
     @Published var busy = false
     @Published var count = 0
-    @Published var stopped = false
+    @Published var stopped = false {
+        didSet {
+            if stopped && ownsEscape {
+                owner?.hotkeys.releaseEscape()
+                ownsEscape = false
+            }
+        }
+    }
     private var observers = Set<AnyCancellable>()
     private var generation = UUID()
+    private var ownsEscape = false
 
     init(owner: Coordinator, initial: CGImage, capturedAt: ContinuousClock.Instant = .now, date: Date = Date(), driver: (any ScrollDriver)? = nil) {
         self.capturedAt = capturedAt
@@ -54,6 +62,7 @@ import Combine
         p.setFrameOrigin(placement.origin)
         p.orderFrontRegardless()
         panel = p
+        ownsEscape = owner.hotkeys.reserveEscape()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
                      NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.activeSpaceDidChangeNotification] {
@@ -107,6 +116,12 @@ import Combine
 
     func next() {
         guard let owner, let driver, !busy, !stopped, !owner.suspended, owner.scroll === self else { return }
+        guard driver.scrollSessionPermitted, capturedAt.duration(to: .now) < .seconds(180) else { stop(); return }
+        guard count < Stitcher.maxFrames else {
+            problem = Stitcher.Failure.limit.localizedDescription
+            stopped = true
+            return
+        }
         problem = nil
         busy = true
         let token = generation
@@ -128,9 +143,14 @@ import Combine
                         guard self.generation == token else { return }
                         self.stack = update
                         self.count = update.count
+                        if update.count >= Stitcher.maxFrames {
+                            self.problem = Stitcher.Failure.limit.localizedDescription
+                            self.stopped = true
+                        }
                     } catch {
                         guard self.generation == token else { return }
                         self.busy = false
+                        if (error as? Stitcher.Failure) == .limit { self.stopped = true }
                         self.problem = self.message(for: error,at: .stitch)
                     }
                 }
@@ -154,14 +174,22 @@ import Combine
         guard driver.scrollSessionPermitted, capturedAt.duration(to: .now) < .seconds(180) else { stop(); return }
         do {
             let frame = try composite()
+            let shot = try owner.store.insert(.init(image: frame,mode: .scroll,capturedAt: capturedAt,date: date))
+            owner.expanded = false
             stop()
-            owner.accept(.init(image: frame,mode: .scroll,capturedAt: capturedAt,date: date))
+            owner.presentAccepted(shot,open: false)
+        } catch DeckFailure.full {
+            stopped = true
+            driver.cancelFrame()
+            problem = tr("Deck voll. Entferne eine unbenötigte Karte in der Bibliothek und wähle erneut „Abschließen“. Die Zeitgrenze läuft weiter.",
+                         "Deck full. Remove an unneeded item in the library and choose Finish again. The time limit still applies.")
         } catch { problem = message(for: error,at: .output) }
     }
 
     func stop() {
         guard let owner, owner.scroll === self else { return }
         owner.scroll = nil
+        if ownsEscape { owner.hotkeys.releaseEscape(); ownsEscape = false }
         generation = UUID()
         timeout?.cancel()
         observers.removeAll()

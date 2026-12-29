@@ -18,11 +18,13 @@ struct CaptureResult {
     let mode: CaptureMode
     let capturedAt: ContinuousClock.Instant
     let date: Date
+    let containsRedactions: Bool
 
-    init(image: CGImage, mode: CaptureMode, capturedAt: ContinuousClock.Instant = .now, date: Date = Date()) {
+    init(image: CGImage, mode: CaptureMode, capturedAt: ContinuousClock.Instant = .now, date: Date = Date(), containsRedactions: Bool = false) {
         self.image = image
         self.mode = mode
         self.capturedAt = capturedAt
         self.date = date
+        self.containsRedactions = containsRedactions
     }
 }

@@ -66,7 +66,7 @@ struct DeckView: View {
                 ActionChip(symbol: "doc.on.doc", title: tr("Alle kopieren","Copy All")) { app.copyAll() }
                 ActionChip(symbol: "rectangle.split.1x2", title: tr("Zusammenfügen","Combine")) { app.combine() }
                 ActionChip(symbol: "tray.and.arrow.down", title: tr("Alle sichern","Save All")) { app.save(store.deck) }
-                ActionChip(symbol: "trash", title: tr("Leeren","Clear")) { store.clearDeck() }
+                ActionChip(symbol: "trash", title: tr("Leeren","Clear")) { app.clearVisibleDeck() }
                 ActionChip(symbol: "chevron.down", title: tr("Einklappen","Collapse")) { app.showDeck(false) }
             }.frame(height: 32)
             if interactive {
@@ -116,7 +116,7 @@ struct DeckView: View {
     private func preview(_ item: Shot) -> some View {
         Thumbnail(item: item)
             .overlay {
-                if interactive { DragHandle(source: { try store.render(item) }, click: { app.edit(item) }, failure: app.error) }
+                if interactive { DragHandle(itemID: item.id,source: { try store.render(item) }, click: { app.edit(item) }, failure: app.error) }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.title)
@@ -191,38 +191,94 @@ struct DeckGlass: View {
     }
 }
 
+@MainActor struct DeckBatch {
+    let shots: [Shot]
+    private let revisions: [UInt64]
+
+    init(_ store: DeckStore) {
+        shots = store.deck
+        revisions = shots.map { $0.doc.revision }
+    }
+
+    func current(in store: DeckStore) -> Bool {
+        !shots.isEmpty && shots.map(\.id) == store.deck.map(\.id) &&
+        revisions == shots.map { $0.doc.revision } &&
+        shots.allSatisfy { store.isLive($0) && $0.doc.pendingRegion == nil }
+    }
+
+    func combined(in store: DeckStore) throws -> CaptureResult {
+        guard shots.allSatisfy({ $0.doc.pendingRegion == nil }) else { throw CanvasError.pendingRegion }
+        guard current(in: store) else { throw DeckFailure.expired }
+        let sizes = shots.map { $0.doc.outputSize }
+        let width = Int(sizes.map(\.width).max() ?? 0)
+        let height = Int(sizes.reduce(0) { $0 + $1.height })
+        try ImageIOService.validateSize(width: width,height: height)
+        guard let c = CGContext(data: nil,width: width,height: height,bitsPerComponent: 8,bytesPerRow: width*4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { throw DeckFailure.unavailable }
+        var y = 0
+        for item in shots {
+            let frame = try store.render(item)
+            c.draw(frame,in: CGRect(x: 0,y: y,width: frame.width,height: frame.height))
+            y += frame.height
+        }
+        guard let out = c.makeImage(), current(in: store) else { throw DeckFailure.expired }
+        return .init(image: out,mode: .region,containsRedactions: shots.contains { $0.doc.hasRedactions })
+    }
+}
+
 extension Coordinator {
+    func confirmRemoval(_ count: Int) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = tr("Aufnahmen endgültig entfernen?", "Permanently remove shots?") + " (\(count))"
+        alert.informativeText = tr("Ungesicherte Änderungen gehen verloren.", "Unsaved edits will be lost.")
+        alert.addButton(withTitle: tr("Abbrechen","Cancel"))
+        alert.addButton(withTitle: tr("Entfernen","Remove"))
+        NSApp.activate()
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    func clearVisibleDeck() {
+        let ids = store.deck.map(\.id)
+        guard store.cache || confirmRemoval(ids.count), store.deck.map(\.id) == ids else { return }
+        store.clearDeck()
+    }
+
     func copyAll() {
         guard !suspended, !store.deck.isEmpty else { return }
-        copyToken = UUID()
-        do {
-            guard store.deck.reduce(0, { $0 + $1.doc.outputSize.width * $1.doc.outputSize.height }) <= 48_000_000 else { throw DeckFailure.tooLarge }
-            let items = try store.deck.map { try ImageIOService.pasteboardItem(store.render($0)) }
-            guard store.deck.allSatisfy({ store.isLive($0) }) else { throw DeckFailure.expired }
-            let pb = NSPasteboard.general
-            pb.prepareForNewContents(with: .currentHostOnly)
-            guard pb.writeObjects(items) else { throw MediaIssue.clipboard }
-            notify(tr("Alle kopiert","All copied"))
-        } catch { self.error(error) }
+        guard !copying else { error(DeckFailure.busy); return }
+        let batch = DeckBatch(store)
+        guard batch.shots.allSatisfy({ $0.doc.pendingRegion == nil }) else { error(CanvasError.pendingRegion); return }
+        guard batch.shots.reduce(0, { $0 + $1.doc.outputSize.width * $1.doc.outputSize.height }) <= 48_000_000
+        else { error(DeckFailure.tooLarge); return }
+        let pb = NSPasteboard.general
+        let revision = pb.changeCount
+        let token = UUID()
+        copyToken = token
+        copying = true
+        Task {
+            defer { copying = false }
+            do {
+                var items = [NSPasteboardItem]()
+                for shot in batch.shots {
+                    guard !suspended, copyToken == token, revision == pb.changeCount, batch.current(in: store) else { return }
+                    let frame = try store.render(shot)
+                    let png = try await Task.detached(priority: .userInitiated) { try ImageIOService.clipboardPNG(frame) }.value
+                    let item = NSPasteboardItem()
+                    guard item.setData(png.bytes,forType: .png) else { throw MediaIssue.clipboard }
+                    items.append(item)
+                }
+                guard !suspended, copyToken == token, revision == pb.changeCount, batch.current(in: store) else { return }
+                pb.prepareForNewContents(with: .currentHostOnly)
+                guard pb.writeObjects(items) else { throw MediaIssue.clipboard }
+                notify(tr("Alle kopiert","All copied"))
+            } catch { self.error(error) }
+        }
     }
 
     func combine() {
-        do {
-            let sizes = store.deck.map { $0.doc.outputSize }
-            let width = Int(sizes.map(\.width).max() ?? 0)
-            let height = Int(sizes.reduce(0) { $0 + $1.height })
-            try ImageIOService.validateSize(width: width, height: height)
-            guard let c = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width*4,
-                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { throw DeckFailure.unavailable }
-            var y = 0
-            for item in store.deck {
-                let frame = try store.render(item)
-                c.draw(frame, in: CGRect(x: 0,y: y,width: frame.width,height: frame.height))
-                y += frame.height
-            }
-            guard let out = c.makeImage() else { throw DeckFailure.unavailable }
-            accept(.init(image: out, mode: .region), open: true)
-        } catch { self.error(error) }
+        guard !suspended else { return }
+        do { accept(try DeckBatch(store).combined(in: store),open: true) }
+        catch { self.error(error) }
     }
 }

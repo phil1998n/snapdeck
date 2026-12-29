@@ -36,11 +36,29 @@ import UniformTypeIdentifiers
     let prefs = UserDefaults.standard
     var format: String { Destination.format(prefs.string(forKey: "format")) }
     var saving = false
+    var movieExports = 0
+    private var waitingToQuit = false
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard saving || movieExports > 0 else { return .terminateNow }
+        waitingToQuit = true
+        return .terminateLater
+    }
+
+    func finishPendingQuit() {
+        guard waitingToQuit, !saving, movieExports == 0 else { return }
+        waitingToQuit = false
+        NSApp.reply(toApplicationShouldTerminate: true)
+    }
     var importing = false
     var copying = false
     var cutting = false
     var sessionGeneration = UUID()
-    var folder: URL? { prefs.url(forKey: "folder") }
+    var folder: URL? {
+        guard let url = prefs.url(forKey: "folder"), let saved = prefs.string(forKey: "folderIdentity"),
+              (try? Destination.identity(url)) == saved else { return nil }
+        return url
+    }
     var left: Bool { prefs.bool(forKey: "left") }
     var copyToken = UUID()
     var editing: Shot? {
@@ -303,11 +321,15 @@ import UniformTypeIdentifiers
         expanded = false
         let shot: Shot
         do { shot = try store.insert(result) } catch { self.error(error); return }
-        if result.mode == .text { recognize(shot) }
-        if result.mode == .measure || result.mode == .color {
-            shot.doc.selectTool(result.mode.rawValue)
-            if result.mode == .color, result.image.width == 1, result.image.height == 1,
-               let sample = try? CanvasSample.read(from: result.image, at: .zero) {
+        presentAccepted(shot,open: open)
+    }
+
+    func presentAccepted(_ shot: Shot,open: Bool) {
+        if shot.mode == .text { recognize(shot) }
+        if shot.mode == .measure || shot.mode == .color {
+            shot.doc.selectTool(shot.mode.rawValue)
+            if shot.mode == .color, shot.doc.scene.source.width == 1, shot.doc.scene.source.height == 1,
+               let sample = try? CanvasSample.read(from: shot.doc.scene.source, at: .zero) {
                 shot.doc.sampledHex = sample.hex
                 shot.doc.message = "sRGB " + sample.hex
             }
@@ -324,7 +346,13 @@ import UniformTypeIdentifiers
         panel.prompt = tr("Ordner wählen", "Choose Folder")
         NSApp.activate()
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        do { try Destination.check(url); prefs.set(url, forKey: "folder"); objectWillChange.send(); return url }
+        do {
+            let identity = try Destination.identity(url)
+            prefs.set(url,forKey: "folder")
+            prefs.set(identity,forKey: "folderIdentity")
+            objectWillChange.send()
+            return url
+        }
         catch { self.error(error); return nil }
     }
 
@@ -339,6 +367,8 @@ import UniformTypeIdentifiers
 
     func importFiles(_ urls: [URL], overlay: Shot? = nil, stitch: Bool = false) {
         guard !suspended else { return }
+        guard overlay?.doc.pendingRegion == nil else { error(CanvasError.pendingRegion); return }
+        let overlayRevision = overlay?.doc.revision
         guard !importing else { error(DeckFailure.busy); return }
         importing = true
         let generation = sessionGeneration
@@ -352,6 +382,7 @@ import UniformTypeIdentifiers
                     let image = try await Task.detached(priority: .userInitiated) { try ImageIOService.read(url) }.value
                     guard generation == sessionGeneration, !suspended else { return }
                     if let overlay {
+                        guard overlay.doc.revision == overlayRevision else { throw DeckFailure.expired }
                         guard try store.overlay(image,on: overlay) else { throw DeckFailure.tooLarge }
                         return
                     }
@@ -369,11 +400,11 @@ import UniformTypeIdentifiers
         guard !suspended else { return }
         guard !copying else { error(DeckFailure.busy); return }
         do {
+            let clipboardRevision = NSPasteboard.general.changeCount
             let frame = try store.render(item)
             let revision = item.doc.revision
             let token = UUID()
             copyToken = token
-            let clipboardRevision = NSPasteboard.general.changeCount
             copying = true
             Task {
                 defer { copying = false }
@@ -394,6 +425,7 @@ import UniformTypeIdentifiers
         guard !saving else { error(DeckFailure.busy); return }
         let generation = sessionGeneration
         let revisions = items.map { $0.doc.revision }
+        guard items.allSatisfy({ $0.doc.pendingRegion == nil }) else { error(CanvasError.pendingRegion); return }
         let requestedFormat = format
         var target: URL?
         var root: URL?
@@ -411,22 +443,36 @@ import UniformTypeIdentifiers
             else { root = chooseFolder() }
             guard root != nil else { return }
         }
-        let approvedReplacement = target.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        let outputs: [ImageIOService.ApprovedOutput]
+        do {
+            guard !ask || (items.count == 1 && target != nil) else { throw DeckFailure.folder }
+            outputs = try items.map { item in
+                let ext = Destination.format(requestedFormat,masked: item.doc.hasRedactions)
+                guard let url = target ?? root?.appendingPathComponent(Destination.filename(ext,date: item.date))
+                else { throw DeckFailure.folder }
+                guard Destination.matches(url,format: ext) else { throw DeckFailure.wrongType }
+                let approved = try ImageIOService.ApprovedOutput(url,allowReplacement: ask)
+                guard ask || approved.directoryIdentity == prefs.string(forKey: "folderIdentity") else { throw DeckFailure.folder }
+                return approved
+            }
+        } catch { self.error(error); return }
         saving = true
         Task {
-            defer { saving = false }
+            defer { saving = false; finishPendingQuit() }
             var count = 0
             do {
-                for (item,revision) in zip(items,revisions) {
-                    guard generation == sessionGeneration, !suspended else { return }
-                    guard store.isLive(item), item.doc.revision == revision else { throw DeckFailure.expired }
-                    let ext = Destination.format(requestedFormat,masked: item.doc.hasRedactions)
-                    guard let url = target ?? root?.appendingPathComponent(Destination.filename(ext, date: item.date)) else { throw DeckFailure.folder }
-                    guard Destination.matches(url,format: ext) else { throw DeckFailure.wrongType }
+                for (index,item) in items.enumerated() {
+                    let output = outputs[index]
+                    @MainActor func current() -> Bool {
+                        generation == sessionGeneration && !suspended && store.isLive(item) &&
+                        item.doc.revision == revisions[index] && item.doc.pendingRegion == nil
+                    }
+                    guard current() else { throw DeckFailure.expired }
                     let frame = try store.render(item)
-                    try await Task.detached(priority: .userInitiated) {
-                        try Destination.save(frame, to: url, overwrite: approvedReplacement)
+                    let prepared = try await Task.detached(priority: .userInitiated) {
+                        try ImageIOService.prepare(frame,for: output)
                     }.value
+                    try prepared.commit(ifCurrent: current)
                     count += 1
                 }
                 notify(tr("Gesichert", "Saved") + (count > 1 ? " × \(count)" : ""))

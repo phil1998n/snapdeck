@@ -36,7 +36,7 @@ struct Stitcher: Sendable {
         }
     }
 
-    private static let maxFrames = 64
+    static let maxFrames = 64
     private static let maxFrameBytes = 32 * 1024 * 1024
     private static let maxOutputBytes = 96 * 1024 * 1024
     private static let maxOutputHeight = 32_768

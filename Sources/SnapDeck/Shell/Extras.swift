@@ -103,10 +103,13 @@ struct GIFComposer: View {
         guard expected == shots.map(\.id) else { app.error(DeckFailure.expired); return }
         let revisions = shots.map { $0.doc.revision }
         let interval = seconds
-        let replace = FileManager.default.fileExists(atPath: url.path)
+        let output: ImageIOService.ApprovedOutput
+        do { output = try .init(url,allowReplacement: true) }
+        catch { app.error(error); return }
         exporting = true
+        app.movieExports += 1
         Task {
-            defer { exporting = false }
+            defer { exporting = false; app.movieExports -= 1; app.finishPendingQuit() }
             do {
                 try Destination.check(url.deletingLastPathComponent())
                 let frames = try shots.map { try store.render($0) }
@@ -116,9 +119,15 @@ struct GIFComposer: View {
                 guard generation == app.sessionGeneration, !app.suspended, owner === app.movieWindow, owner?.isVisible == true, expected == selected.map(\.id),
                       revisions == shots.map({ $0.doc.revision }), shots.allSatisfy({ store.isLive($0) && $0.doc.pendingRegion == nil })
                 else { throw DeckFailure.expired }
-                try await Task.detached(priority: .userInitiated) {
-                    try ImageIOService.writeGIF(data,to: url,overwrite: replace)
+                let prepared = try await Task.detached(priority: .userInitiated) {
+                    try ImageIOService.prepare(data,for: output)
                 }.value
+                try prepared.commit {
+                    generation == app.sessionGeneration && !app.suspended && owner === app.movieWindow &&
+                    owner?.isVisible == true && expected == selected.map(\.id) &&
+                    revisions == shots.map({ $0.doc.revision }) &&
+                    shots.allSatisfy { store.isLive($0) && $0.doc.pendingRegion == nil }
+                }
                 owner?.close()
                 app.notify(tr("GIF gesichert","GIF saved"))
             } catch { app.error(error) }

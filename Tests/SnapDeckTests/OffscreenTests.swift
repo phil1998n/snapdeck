@@ -116,7 +116,7 @@ import Testing
         let about = VStack {
             SettingsNavigation(tab: .constant(5)) {}
             AboutSettings(icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "app"),
-                          release: AppRelease(info: ["CFBundleShortVersionString":"0.3.0","CFBundleVersion":"10"])).padding(26)
+                          release: AppRelease(info: ["CFBundleShortVersionString":"1.0.0","CFBundleVersion":"11"])).padding(26)
             Spacer()
         }.background(bg)
         try inspect(about,"about-" + code,580,790,scheme)

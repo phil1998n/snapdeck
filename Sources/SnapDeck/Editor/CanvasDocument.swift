@@ -43,10 +43,14 @@ final class CanvasDocument: ObservableObject {
     }
     var sampledHex: String?
 
-    init(image: CGImage) { scene = CanvasScene(image) }
+    private let bakedRedactions: Bool
+    init(image: CGImage, bakedRedactions: Bool = false) {
+        self.bakedRedactions = bakedRedactions
+        scene = CanvasScene(image)
+    }
 
     var outputSize: CGSize { scene.outputSize }
-    var hasRedactions: Bool { scene.hasMasks }
+    var hasRedactions: Bool { bakedRedactions || scene.hasMasks }
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
     var selected: CanvasLayer? { scene.layers.first { $0.id == selectedID } }

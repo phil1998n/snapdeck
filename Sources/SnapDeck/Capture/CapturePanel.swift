@@ -251,7 +251,7 @@ final class CaptureSelection: NSView {
     @objc private func confirm() {
         guard anchor == nil, perform != nil else { return }
         if mode == .window {
-            if let target { resolve(.window(target)) }
+            if let target { resolve(.window(target,pointer)) }
             else if trigger == .shortcut { resolve(.cancel) }
         } else if let selected, !selected.isEmpty {
             if trigger.capturesOnRelease(mode) {

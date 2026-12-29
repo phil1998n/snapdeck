@@ -27,6 +27,14 @@ enum Destination {
         return ext == format || (ext == "jpeg" && format == "jpg") || (ext == "tif" && format == "tiff")
     }
 
+    static func identity(_ folder: URL) throws -> String {
+        try check(folder)
+        var info = stat()
+        guard Darwin.lstat(folder.resolvingSymlinksInPath().path,&info) == 0,
+              info.st_mode & S_IFMT == S_IFDIR else { throw DeckFailure.folder }
+        return String(info.st_dev) + "-" + String(info.st_ino)
+    }
+
     static func check(_ folder: URL) throws {
         guard folder.isFileURL, ["", "localhost"].contains(folder.host ?? "") else { throw DeckFailure.folder }
         let url = folder.resolvingSymlinksInPath()
@@ -81,6 +89,7 @@ final class ShotPromise: NSFilePromiseProvider, NSFilePromiseProviderDelegate {
 }
 
 struct DragHandle: NSViewRepresentable {
+    let itemID: UUID
     let source: () throws -> CGImage
     let click: () -> Void
     let failure: (Error) -> Void
@@ -89,7 +98,9 @@ struct DragHandle: NSViewRepresentable {
 
     final class Surface: NSView, NSDraggingSource {
         override var mouseDownCanMoveWindow: Bool { false }
-        var control: DragHandle?
+        var control: DragHandle? {
+            didSet { if oldValue?.itemID != control?.itemID { start = nil } }
+        }
         var start: NSPoint?
         private weak var dragPanel: DeckPanel?
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

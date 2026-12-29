@@ -128,7 +128,7 @@ struct DeckIndex {
         mode = result.mode
         date = result.date
         sourceBytes = result.image.bytesPerRow * result.image.height
-        doc = CanvasDocument(image: result.image)
+        doc = CanvasDocument(image: result.image, bakedRedactions: result.containsRedactions)
         refresh()
         doc.onCommit = { [weak self] in self?.refresh() }
     }
@@ -187,6 +187,7 @@ struct DeckIndex {
 
     @discardableResult func overlay(_ image: CGImage, on item: Shot) throws -> Bool {
         guard isLive(item) else { throw DeckFailure.expired }
+        guard item.doc.pendingRegion == nil else { throw CanvasError.pendingRegion }
         let others = all.reduce(0) { $0 + ($1 === item ? 0 : $1.doc.overlayBytes) }
         return item.doc.addOverlay(image,budget: min(192 * 1024 * 1024, max(0, Self.overlayLimit - others)))
     }
@@ -216,6 +217,28 @@ struct DeckIndex {
     }
 
     func dismiss(_ item: Shot) { index.dismiss(item.id); sync() }
+    private func cachePreview(_ enabled: Bool) -> (DeckIndex,Set<UUID>) {
+        var preview = index
+        let instant = now()
+        if enabled { preview.enableCache(now: instant) } else { preview.disableCache(now: instant) }
+        return (preview, Set(index.entries.map(\.id)).subtracting(preview.entries.map(\.id)))
+    }
+
+    @discardableResult func changeCache(_ enabled: Bool,confirm: (Int) -> Bool) -> Bool {
+        var (candidate,lost) = cachePreview(enabled)
+        while !lost.isEmpty {
+            guard confirm(lost.count) else { return false }
+            let (fresh,actual) = cachePreview(enabled)
+            candidate = fresh
+            if lost == actual { break }
+            lost = actual
+        }
+        index = candidate
+        preferences.set(enabled,forKey: "cache")
+        sync()
+        return true
+    }
+
     func clearDeck() { for id in index.visible { index.dismiss(id) }; sync() }
     func delete(_ item: Shot) { index.remove(item.id); sync() }
     func clearAll() { index = DeckIndex(); sync() }

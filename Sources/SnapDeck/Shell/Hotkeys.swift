@@ -63,7 +63,7 @@ struct KeyChord: Codable, Hashable {
     func reserveEscape() -> Bool {
         guard handler != nil, escape == nil else { return false }
         let status = RegisterEventHotKey(UInt32(kVK_Escape), 0, EventHotKeyID(signature: Self.signature,id: 99),
-                                         GetApplicationEventTarget(),0,&escape)
+                                         GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&escape)
         return status == noErr && escape != nil
     }
     func releaseEscape() {
@@ -115,7 +115,7 @@ struct KeyChord: Codable, Hashable {
             guard handler != nil else { conflicts.insert(i); continue }
             var ref: EventHotKeyRef?
             let status = RegisterEventHotKey(key.code, key.mods, EventHotKeyID(signature: Self.signature,id: UInt32(i)),
-                                             GetApplicationEventTarget(),0,&ref)
+                                             GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&ref)
             if status == noErr, let ref { refs.append(ref) } else { conflicts.insert(i) }
         }
     }
@@ -135,7 +135,9 @@ struct KeyChord: Codable, Hashable {
 extension Coordinator: NSMenuDelegate {
     func performCommand(_ index: Int, trigger: CaptureTrigger = .menu) {
         if index == 99 {
-            if delayed != nil || capturing || capture.waitingForComparison { abortCapture() }
+            if let scroll {
+                if !scroll.stopped { abortCapture() }
+            } else if delayed != nil || capturing || capture.waitingForComparison { abortCapture() }
             return
         }
         guard !suspended, NSApp.modalWindow == nil else { return }

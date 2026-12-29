@@ -91,6 +91,11 @@ import Testing
 
 @MainActor @Test func lateTimerAndExactCacheBoundary() throws {
     let prefs = try #require(UserDefaults(suiteName: UUID().uuidString))
+    let saved = prefs.volatileDomain(forName: UserDefaults.argumentDomain)
+    defer {
+        prefs.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        prefs.setVolatileDomain(saved,forName: UserDefaults.argumentDomain)
+    }
     prefs.setVolatileDomain(["cache":true,"limit":5],forName: UserDefaults.argumentDomain)
     let start = ContinuousClock.now
     var clock = start

@@ -68,6 +68,7 @@ private struct ScrollArea {
     let source: CGRect
     let size: CGSize
     let started: ContinuousClock.Instant
+    let date: Date
     let app: NSRunningApplication
 
     var target: CGRect { binding.region }
@@ -98,7 +99,7 @@ private struct ScrollArea {
 
 enum CaptureChoice {
     case area(CGRect, CaptureMode)
-    case window(CaptureWindow)
+    case window(CaptureWindow,CGPoint)
     case cancel
 }
 
@@ -190,11 +191,18 @@ final class CaptureController: NSObject {
                 finish(.success(CaptureResult(image: image, mode: .display, capturedAt: timestamp, date: date)))
                 return
             }
+            let refreshed = try await available(on: display)
+            guard session == id else { return }
+            let afterFreeze = candidates(refreshed,display)
             let panel = CapturePanel(frame: display.frame, image: image, mode: mode,
                                      windows: windows, trigger: trigger,
                                      scrollWindows: ScrollWindowPlan.guides(records: records,windows: shareable,
                                                                             display: display.quartzFrame,ownPID: ownPID)) { [weak self] choice in
                 guard let self, self.session == id else { return }
+                if case .window(let selected,let point) = choice, !selected.isFront(at: point,in: afterFreeze) {
+                    self.finish(.failure(CaptureError.window))
+                    return
+                }
                 self.accept(choice, image: image, display: display, trigger: trigger, records: records, windows: shareable, capturedAt: timestamp, date: date)
             }
             overlay = panel
@@ -377,14 +385,14 @@ final class CaptureController: NSObject {
         switch choice {
         case .cancel:
             cancel()
-        case .window(let selected):
+        case .window(let selected,let point):
             overlay?.dismiss()
             overlay = nil
             guard let id = session else { return }
             task = Task {
                 do {
                     let content = try await available(on: display)
-                    guard candidates(content, display).contains(selected),
+                    guard selected.isFront(at: point,in: candidates(content,display)),
                           let window = content.windows.first(where: { $0.windowID == selected.id })
                     else { throw CaptureError.window }
                     let filter = SCContentFilter(desktopIndependentWindow: window)
@@ -393,7 +401,7 @@ final class CaptureController: NSObject {
                                       height: (filter.contentRect.height * scale).rounded())
                     let result = try await screenshot(filter, on: display, size: size, source: nil, cursor: includeCursor)
                     let after = try await available(on: display)
-                    guard session == id, candidates(after, display).contains(selected) else { throw CaptureError.window }
+                    guard session == id, selected.isFront(at: point,in: candidates(after,display)) else { throw CaptureError.window }
                     finish(.success(CaptureResult(image: result, mode: .window)))
                 } catch {
                     if session == id { finish(.failure(error)) }
@@ -435,7 +443,7 @@ final class CaptureController: NSObject {
                     guard let app = NSRunningApplication(processIdentifier: plan.target.quartz.owner),
                           let id = session else { throw ScrollSelectionError.changed }
                     let area = ScrollArea(display: display, plan: plan, manual: ManualScrollGate(plan: plan,trace: trace),
-                                          source: source, size: pixels.size, started: capturedAt, app: app)
+                                          source: source, size: pixels.size, started: capturedAt, date: date, app: app)
                     startManual(area, preview: preview, id: id)
                     return
                 }
@@ -483,7 +491,7 @@ final class CaptureController: NSObject {
                 area.manual.trace.record(.focus,ScrollArea.records(),front: frontPID)
                 let first = try await manualFrame(area,first: true,frozen: preview,id: id)
                 guard session == id else { return }
-                finish(.success(CaptureResult(image: first, mode: .scroll)))
+                finish(.success(CaptureResult(image: first, mode: .scroll,capturedAt: area.started,date: area.date)))
             } catch {
                 if session == id { finish(.failure(error)) }
             }

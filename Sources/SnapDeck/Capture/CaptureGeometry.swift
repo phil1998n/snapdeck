@@ -106,6 +106,10 @@ struct CaptureWindow: Equatable {
     let owner: pid_t
     let frame: CGRect
 
+    func isFront(at point: CGPoint, in windows: [CaptureWindow]) -> Bool {
+        windows.first { $0.frame.contains(point) } == self
+    }
+
     static func scrollTarget(for region: CGRect, in windows: [CaptureWindow]) -> CaptureWindow? {
         guard !region.isEmpty,
               let first = windows.first(where: { $0.frame.intersects(region) }),

@@ -89,7 +89,7 @@ import Testing
         var results = [CaptureChoice]()
         let view = try selection(.window,.shortcut) { results.append($0) }
         view.mouseDown(with: try mouse(.leftMouseDown,60,55))
-        guard case .window(let window) = results.first else { Issue.record("No window"); return }
+        guard case .window(let window,_) = results.first else { Issue.record("No window"); return }
         #expect(window.id == 47)
         view.mouseUp(with: try mouse(.leftMouseUp,60,55))
         #expect(results.count == 1)

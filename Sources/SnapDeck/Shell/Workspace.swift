@@ -53,7 +53,7 @@ struct EditorHeader: View {
             ActionChip(symbol: "scissors", title: tr("Gleichfarbigen Rand freistellen · neue Kopie", "Remove solid border · new copy")) {
                 app.cutout(item)
             }.disabled(doc.hasRedactions)
-            ActionChip(symbol: "photo", title: tr("Bild einfügen","Insert Image")) { app.openImages(overlay: item) }
+            ActionChip(symbol: "photo", title: tr("Bild einfügen","Insert Image")) { app.openImages(overlay: item) }.disabled(doc.pendingRegion != nil)
             ActionChip(symbol: app.pins[item.id] == nil ? "pin" : "pin.fill", title: tr("Anheften / lösen","Pin / Unpin")) { app.pin(item) }
             ActionChip(symbol: "square.and.arrow.up", title: tr("Sichern unter …","Save As…")) { app.save([item], as: true) }
             ActionChip(symbol: "tray.and.arrow.down", title: tr("Sichern","Save"), text: true) { app.save([item]) }
@@ -177,7 +177,7 @@ struct LibraryCard: View {
             Thumbnail(item: item).frame(height: 140)
                 .overlay {
                     if interactive {
-                        DragHandle(source: { try store.render(item) },click: { app.edit(item) },failure: app.error)
+                        DragHandle(itemID: item.id,source: { try store.render(item) },click: { app.edit(item) },failure: app.error)
                     }
                 }
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(focused ? Color.sdYellow : Color.secondary.opacity(0.24),lineWidth: focused ? 3 : 1))

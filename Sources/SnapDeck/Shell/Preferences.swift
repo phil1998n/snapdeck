@@ -45,7 +45,6 @@ struct PreferencesView: View {
                 privacyScrollToken = request
                 app.privacyRequest = nil
             }
-            .onChange(of: cache) { _,_ in app.store.settingsChanged() }
             .onChange(of: limit) { old,value in
                 if app.store.settingsChanged() {
                     if value < old { limitBlocked = false }
@@ -132,7 +131,10 @@ struct PreferencesView: View {
             block(tr("Nach der Aufnahme","After Capture")) {
                 row(tr("Zusätzlich im Editor öffnen","Also open the editor")) { SettingsSwitch(title: tr("Zusätzlich im Editor öffnen","Also open the editor"),isOn: $autoEdit) }
                 Divider()
-                row(tr("RAM-Cache für eine Stunde","One-hour memory cache")) { SettingsSwitch(title: tr("RAM-Cache für eine Stunde","One-hour memory cache"),isOn: $cache) }
+                row(tr("RAM-Cache für eine Stunde","One-hour memory cache")) { SettingsSwitch(title: tr("RAM-Cache für eine Stunde","One-hour memory cache"),isOn: Binding(
+                    get: { cache }, set: { enabled in
+                        app.store.changeCache(enabled,confirm: app.confirmRemoval)
+                    })) }
                 Text(cache ? tr("X blendet aus. Nach 1 Stunde ab Aufnahme werden auch Editor und Pins geschlossen. Speichere vorher. Maximal 30 Bilder, bei Platzbedarf weniger.",
                                 "X hides a shot. After 1 hour from capture the editor and pins also close. Save before then. Up to 30 images, fewer under memory pressure.") :
                         tr("X entfernt die Aufnahme sofort. Bei vollem Deck wird die älteste Aufnahme entfernt.", "X removes the shot immediately. When the deck is full, the oldest shot is removed."))

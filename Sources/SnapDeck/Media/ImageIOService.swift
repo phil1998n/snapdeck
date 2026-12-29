@@ -51,15 +51,23 @@ enum ImageIOService {
     static func read(_ url: URL) throws -> CGImage {
         guard url.isFileURL, ["", "localhost"].contains(url.host ?? "") else { throw MediaIssue.notLocal }
         try Destination.check(url.deletingLastPathComponent())
-        try Destination.check(url.resolvingSymlinksInPath().deletingLastPathComponent())
-        try checkLocal(url)
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-        guard values.isRegularFile == true, let size = values.fileSize, size > 0 else {
-            throw MediaIssue.unreadable
-        }
-        guard size <= maxBytes else { throw MediaIssue.tooLarge }
+        let resolved = url.resolvingSymlinksInPath()
+        try Destination.check(resolved.deletingLastPathComponent())
+        try checkLocal(resolved)
+        var named = stat(), opened = stat(), checked = stat()
+        guard Darwin.lstat(resolved.path,&named) == 0, named.st_mode & S_IFMT == S_IFREG,
+              named.st_size > 0 else { throw MediaIssue.unreadable }
+        guard named.st_size <= maxBytes else { throw MediaIssue.tooLarge }
+        let fd = Darwin.open(resolved.path,O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw MediaIssue.unreadable }
+        let handle = FileHandle(fileDescriptor: fd,closeOnDealloc: true)
+        defer { try? handle.close() }
+        guard Darwin.fstat(fd,&opened) == 0, sameFile(named,opened),
+              let data = try handle.read(upToCount: Int(opened.st_size) + 1), data.count == opened.st_size,
+              Darwin.lstat(resolved.path,&checked) == 0, sameFile(opened,checked),
+              url.resolvingSymlinksInPath().path == resolved.path else { throw MediaIssue.unreadable }
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
+        guard let source = CGImageSourceCreateWithData(data as CFData, options),
               CGImageSourceGetCount(source) > 0 else { throw MediaIssue.unreadable }
         let index = CGImageSourceGetPrimaryImageIndex(source)
         guard let info = CGImageSourceCopyPropertiesAtIndex(source, index, options) as? [CFString: Any],
@@ -147,22 +155,30 @@ enum ImageIOService {
     }
 
     static func write(_ image: CGImage, to url: URL, overwrite: Bool) throws {
+        try prepare(image,for: ApprovedOutput(url,allowReplacement: overwrite)).commit()
+    }
+
+    static func prepare(_ image: CGImage,for target: ApprovedOutput) throws -> PreparedOutput {
         let type: UTType
-        switch url.pathExtension.lowercased() {
+        switch target.url.pathExtension.lowercased() {
         case "png": type = .png
         case "jpg", "jpeg": type = .jpeg
         case "tif", "tiff": type = .tiff
         case "heic": type = .heic
         default: throw MediaIssue.unsupported
         }
-        try publish(type: type, count: 1, to: url, overwrite: overwrite) {
+        return try prepare(type: type,count: 1,target: target) {
             try encode(image, type: type)
         }
     }
 
     static func writeGIF(_ movie: DeckGIF.Export, to url: URL, overwrite: Bool) throws {
-        guard url.pathExtension.lowercased() == "gif" else { throw MediaIssue.unsupported }
-        try publish(type: .gif, count: movie.frameCount, to: url, overwrite: overwrite) { movie.bytes }
+        try prepare(movie,for: ApprovedOutput(url,allowReplacement: overwrite)).commit()
+    }
+
+    static func prepare(_ movie: DeckGIF.Export,for target: ApprovedOutput) throws -> PreparedOutput {
+        guard target.url.pathExtension.lowercased() == "gif" else { throw MediaIssue.unsupported }
+        return try prepare(type: .gif,count: movie.frameCount,target: target) { movie.bytes }
     }
 
     private static func systemError(_ code: Int32) -> Error {
@@ -172,7 +188,7 @@ enum ImageIOService {
 
     /// Keep a directory descriptor across encoding, stage creation and publication.
     /// No subsequent file operation follows a changed directory alias or final symlink.
-    private final class OutputDirectory {
+    fileprivate final class OutputDirectory: Sendable {
         let fd: Int32
         let requested: URL
         let canonical: URL
@@ -220,21 +236,87 @@ enum ImageIOService {
         }
     }
 
-    private static func publish(type: UTType, count: Int, to url: URL, overwrite: Bool,
-                                encode: () throws -> Data) throws {
-        try Task.checkCancellation()
-        let name = url.lastPathComponent
-        guard !url.hasDirectoryPath, !name.isEmpty, ![".", ".."].contains(name),
-              !name.contains("/"), !name.utf8.contains(0) else { throw CocoaError(.fileWriteInvalidFileName) }
-        let dir = try OutputDirectory(url.deletingLastPathComponent())
-        try dir.validate()
-        let existing = try dir.entry(name)
-        if let existing {
-            guard overwrite, (existing.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG) else {
-                throw CocoaError(.fileWriteFileExists)
+    /// Capture the user's choice before rendering starts. All later operations
+    /// address this directory descriptor and the exact entry seen at approval.
+    struct ApprovedOutput: Sendable {
+        let url: URL
+        fileprivate let dir: OutputDirectory
+        let directoryIdentity: String
+        fileprivate let existing: stat?
+        fileprivate let name: String
+
+        init(_ url: URL, allowReplacement: Bool) throws {
+            let name = url.lastPathComponent
+            guard url.isFileURL, !url.hasDirectoryPath, !name.isEmpty, ![".", ".."].contains(name),
+                  !name.contains("/"), !name.utf8.contains(0) else { throw CocoaError(.fileWriteInvalidFileName) }
+            let dir = try OutputDirectory(url.deletingLastPathComponent())
+            try dir.validate()
+            let existing = try dir.entry(name)
+            if let existing {
+                guard allowReplacement, (existing.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG)
+                else { throw CocoaError(.fileWriteFileExists) }
+            }
+            var held = stat()
+            guard Darwin.fstat(dir.fd,&held) == 0 else { throw DeckFailure.folder }
+            directoryIdentity = String(held.st_dev) + "-" + String(held.st_ino)
+            self.name = name
+            self.url = url
+            self.dir = dir
+            self.existing = existing
+        }
+
+        fileprivate func validate() throws {
+            try dir.validate()
+            let current = try dir.entry(name)
+            if let existing {
+                guard let current, sameFile(existing,current) else { throw CocoaError(.fileWriteFileExists) }
+            } else if current != nil { throw CocoaError(.fileWriteFileExists) }
+        }
+    }
+
+    private static func sameFile(_ a: stat,_ b: stat) -> Bool {
+        a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size &&
+        a.st_ctimespec.tv_sec == b.st_ctimespec.tv_sec && a.st_ctimespec.tv_nsec == b.st_ctimespec.tv_nsec
+    }
+
+    /// The background worker never decides whether its snapshot is still live.
+    /// Dropping an uncommitted transaction removes only its own temporary file.
+    final class PreparedOutput: Sendable {
+        private let target: ApprovedOutput
+        private let stage: String
+        private let written: stat
+
+        fileprivate init(_ target: ApprovedOutput,stage: String,written: stat) {
+            self.target = target
+            self.stage = stage
+            self.written = written
+        }
+
+        deinit {
+            if let current = try? target.dir.entry(stage), sameFile(current,written) {
+                _ = Darwin.unlinkat(target.dir.fd,stage,0)
             }
         }
 
+        func commit(ifCurrent current: () -> Bool = { true }) throws {
+            try Task.checkCancellation()
+            let dir = target.dir
+            guard current() else { throw DeckFailure.expired }
+            guard let staged = try dir.entry(stage), sameFile(staged,written), staged.st_nlink == 1
+            else { throw MediaIssue.encoding }
+            try target.validate()
+            let flags: UInt32 = target.existing == nil ? UInt32(RENAME_EXCL) : 0
+            try Task.checkCancellation()
+            guard current() else { throw DeckFailure.expired }
+            guard Darwin.renameatx_np(dir.fd,stage,dir.fd,target.name,flags) == 0 else { throw systemError(errno) }
+        }
+    }
+
+    private static func prepare(type: UTType,count: Int,target: ApprovedOutput,
+                                encode: () throws -> Data) throws -> PreparedOutput {
+        try Task.checkCancellation()
+        try target.validate()
+        let dir = target.dir
         let data = try encode()
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
@@ -246,9 +328,9 @@ enum ImageIOService {
         let fd = Darwin.openat(dir.fd, stage, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { throw systemError(errno) }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        var published = false
+        var transferred = false
         defer {
-            if !published { _ = Darwin.unlinkat(dir.fd, stage, 0) }
+            if !transferred { _ = Darwin.unlinkat(dir.fd, stage, 0) }
         }
         try handle.write(contentsOf: data)
         try handle.synchronize()
@@ -257,20 +339,9 @@ enum ImageIOService {
         try handle.close()
         try Task.checkCancellation()
         try dir.validate()
-        guard let staged = try dir.entry(stage), staged.st_dev == written.st_dev,
-              staged.st_ino == written.st_ino, staged.st_nlink == 1 else { throw MediaIssue.encoding }
-        if let existing {
-            guard let current = try dir.entry(name), existing.st_dev == current.st_dev,
-                  existing.st_ino == current.st_ino, existing.st_size == current.st_size,
-                  existing.st_ctimespec.tv_sec == current.st_ctimespec.tv_sec,
-                  existing.st_ctimespec.tv_nsec == current.st_ctimespec.tv_nsec else {
-                throw CocoaError(.fileWriteFileExists)
-            }
-        }
-        // An initially absent name is always exclusive, including Save As.
-        let flags: UInt32 = existing == nil ? UInt32(RENAME_EXCL) : 0
-        guard Darwin.renameatx_np(dir.fd, stage, dir.fd, name, flags) == 0 else { throw systemError(errno) }
-        published = true
+        let result = PreparedOutput(target,stage: stage,written: written)
+        transferred = true
+        return result
     }
 
     @MainActor static func pasteboardItem(_ image: CGImage) throws -> NSPasteboardItem {
