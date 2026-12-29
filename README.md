@@ -12,9 +12,15 @@ SnapDeck ist eine native Screenshot-App für den Mac. Nimm einen Bereich, ein Fe
 
 **Apple Silicon · macOS 14+ · Deutsch / English · GPL-3.0-only**
 
-Deutsch · [English](README.en.md)
+Deutsch · [English](README.en.md) · [Website](https://pniebler.de) · [Installation und Build](docs/INSTALLATION.md)
 
-> SnapDeck 1.0.0 befindet sich in der Release-Vorbereitung. Es gibt noch keinen öffentlichen Download.
+> **Version 1.0.0 · Build 13**
+>
+> Die Mac-App-Store-Fassung wartet auf Prüfung. Ein öffentlicher DMG-Download steht noch aus. Du kannst die Direktfassung bereits [selbst bauen](docs/INSTALLATION.md).
+
+[▶ Kurzfilm ansehen · 24 s · MP4 · 3,5 MB](docs/media/snapdeck-de.mp4?raw=true)
+
+*Stumme Animation mit Beispielinhalten. Sie zeigt, wie du Aufnahmen stapelst, zuschneidest, markierst und schwärzt.*
 
 ## Das kann SnapDeck
 
@@ -32,12 +38,24 @@ Deutsch · [English](README.en.md)
 
 ## Schnellstart
 
-Bei der Direktinstallation öffnest du das DMG, ziehst SnapDeck auf den Ordner **Programme** und öffnest die App von dort. Bei einer Installation über den App Store entfällt dieser Schritt.
+Nach der [Installation oder dem lokalen Build](docs/INSTALLATION.md) findest du SnapDeck in der Menüleiste.
 
 1. Wähle beim ersten Start **Zugriff anfragen** oder **Später**. Die Anleitung zur Bildschirmaufnahme findest du jederzeit unter **Einstellungen → Berechtigungen → Einrichtung öffnen**. Lokale Dateien kannst du ohne Bildschirmfreigabe bearbeiten.
-2. Wähle in der Menüleiste **Bereich aufnehmen** oder nutze `⌥⇧1`. Die Sprache stellst du unter **Einstellungen → Allgemein** ein.
+2. Klicke in der Menüleiste auf SnapDeck und wähle **Bereich**. Ziehe einen Rahmen auf und bestätige mit Return. Mit `⌥⇧1` genügt es, die Maustaste nach der Auswahl loszulassen.
 3. Aufnahmen erscheinen im Deck. Klicke ins Bild für den Editor oder verwende die Aktionen zum Kopieren, Sichern und Ablegen.
 4. Sichere wichtige Aufnahmen vor dem Beenden. Ungesicherte Aufnahmen und Bearbeitungen lassen sich nach dem Beenden nicht wiederherstellen.
+
+### Einrichtung und Menüleiste
+
+<p>
+  <img src="docs/media/setup-de.png" width="57%" alt="SnapDeck fragt nach Zugriff auf den Bildschirm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/menu-de-dark.png">
+    <img src="docs/media/menu-de-light.png" width="34%" alt="Die vier Aufnahmemodi und Werkzeuge im Menü">
+  </picture>
+</p>
+
+Ansichten aus Build 13 mit Beispieldaten. Die Sprache wechselst du unter **Einstellungen → Allgemein**.
 
 | Standard-Kurzbefehl | Funktion |
 | --- | --- |
@@ -50,13 +68,19 @@ Die globalen Kurzbefehle sind anpassbar. [Ausführliche Bedienung](docs/BEDIENUN
 
 ## Lokal und privat
 
-SnapDeck benötigt kein Konto und besitzt weder Telemetrie noch einen eigenen Upload- oder Cloud-Dienst. Der optionale Cache ist standardmäßig aus; bei Aktivierung gilt eine Stunde ab Aufnahme. SnapDeck kann nicht alle Synchronisationsdienste erkennen. Prüfe deshalb, wohin du exportierst oder kopierst. Eine Schwärzung ist im Export deckend, während die Originalpixel für Rückgängig im Arbeitsspeicher verbleiben können. Prüfe jede exportierte Datei vor dem Teilen.
+SnapDeck benötigt kein Konto und besitzt weder Telemetrie noch einen eigenen Upload- oder Cloud-Dienst. Der optionale Cache ist standardmäßig aus. Bei Aktivierung gilt eine Stunde ab Aufnahme. SnapDeck kann nicht alle Synchronisationsdienste erkennen. Prüfe deshalb, wohin du exportierst oder kopierst. Eine Schwärzung ist im Export deckend, während die Originalpixel für Rückgängig im Arbeitsspeicher verbleiben können. Prüfe jede exportierte Datei vor dem Teilen.
 
 [Datenschutz](PRIVACY.md) · [Mitwirkende und Lizenzen](CREDITS.md)
 
 ## Entwicklung und Support
 
-Native Swift-, AppKit- und SwiftUI-App. Die Entwicklung erfolgt für Apple-Silicon-Macs; es gibt keine Intel-Version. Getrennte Archive für den Direktbezug und den geplanten Mac App Store werden geprüft. Die Anleitung zur öffentlichen Installation und zum reproduzierbaren Build folgt mit dem freigegebenen Release.
+Die Direktfassung nutzt Swift, AppKit und SwiftUI. Für den lokalen Build brauchst du einen Apple-Silicon-Mac mit Xcode und Python 3. Es gibt keine externen Paketabhängigkeiten.
+
+```sh
+bash Scripts/build-direct.sh
+```
+
+[Build, Tests und DMG](docs/INSTALLATION.md) · [Grafiken und Medien](docs/ARTWORK.md)
 
 Fragen oder einen Fehler melden? Eine genaue Beschreibung der Schritte, die SnapDeck-Version und macOS-Version helfen. Bitte keine vertraulichen Screenshots, Passwörter oder privaten Pfade senden.
 

@@ -8,10 +8,13 @@ work=$(mktemp -d "$root/.build/direct.XXXXXX")
 echo "$work"
 cp -R Sources Resources "$work/"
 cp LICENSE PRIVACY.md CREDITS.md "$work/"
-if [[ -d Brand ]]; then
+# Local overrides take priority. The code can also build without any artwork.
+artwork=Artwork
+if [[ -d Brand ]]; then artwork=Brand; fi
+if [[ -d "$artwork" ]]; then
     mkdir "$work/Brand"
     for f in SnapDeck.icns MenuBarTemplate{,@2x,@3x}.png; do
-        cp -X "Brand/$f" "$work/Brand/"
+        cp -X "$artwork/$f" "$work/Brand/"
     done
 else
     plutil -remove CFBundleIconFile "$work/Resources/Info.plist"

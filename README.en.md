@@ -12,9 +12,15 @@ SnapDeck is a native screenshot app for the Mac. Capture a region, a window or t
 
 **Apple Silicon · macOS 14+ · English / Deutsch · GPL-3.0-only**
 
-[Deutsch](README.md) · English
+[Deutsch](README.md) · English · [Website](https://pniebler.de) · [Install and build](docs/INSTALLATION.en.md)
 
-> SnapDeck 1.0.0 is being prepared for release. No public download is available yet.
+> **Version 1.0.0 · Build 13**
+>
+> The Mac App Store version is waiting for review. A public DMG download is not available yet. You can [build the Direct version from source](docs/INSTALLATION.en.md).
+
+[▶ Watch the short video · 24 s · MP4 · 3.4 MB](docs/media/snapdeck-en.mp4?raw=true)
+
+*Silent animation with example content showing how to stack, crop, annotate and redact screenshots.*
 
 ## Features
 
@@ -32,12 +38,24 @@ SnapDeck is a native screenshot app for the Mac. Capture a region, a window or t
 
 ## Getting started
 
-For a direct installation, open the DMG, drag SnapDeck to **Applications** and open it from there. Skip this step if you installed SnapDeck through the App Store.
+After [installation or a local build](docs/INSTALLATION.en.md), look for SnapDeck in the menu bar.
 
 1. On first launch, choose **Request Access** or **Later**. Return to the screen recording guide anytime under **Settings → Permissions → Open Setup**. You can edit local images without granting access.
-2. Select **Capture Area** from the menu bar or press `⌥⇧1`. Choose your language under **Settings → General**.
+2. Click SnapDeck in the menu bar, choose **Area**, drag to select and press Return. With `⌥⇧1`, releasing the mouse button captures the selection immediately.
 3. Captures appear in the deck. Click the preview to edit it or use the actions to copy, save or drag it to a destination.
 4. Save important shots before quitting. Unsaved captures and edits cannot be recovered after quitting.
+
+### Setup and menu bar
+
+<p>
+  <img src="docs/media/setup-en.png" width="57%" alt="SnapDeck asks for screen recording access">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/menu-en-dark.png">
+    <img src="docs/media/menu-en-light.png" width="34%" alt="Four capture modes and tools in the menu">
+  </picture>
+</p>
+
+Build 13 views rendered with sample data. Switch languages under **Settings → General**.
 
 | Default shortcut | Action |
 | --- | --- |
@@ -50,13 +68,19 @@ Global shortcuts are customizable. [Detailed guide in German](docs/BEDIENUNG.md)
 
 ## Local and private
 
-SnapDeck requires no account and has no telemetry, upload service or cloud service of its own. Optional caching is off by default; when enabled, the one-hour expiry is measured from the time of capture. SnapDeck cannot identify every synchronization service, so review your export or copy destination. Redaction masks are opaque in rendered exports, while original pixels may remain in memory for Undo. Check each exported file before sharing it.
+SnapDeck requires no account and has no telemetry, upload service or cloud service of its own. Optional caching is off by default. When enabled, the one-hour expiry is measured from the time of capture. SnapDeck cannot identify every synchronization service, so review your export or copy destination. Redaction masks are opaque in rendered exports, while original pixels may remain in memory for Undo. Check each exported file before sharing it.
 
 [Privacy](PRIVACY.md) · [Credits and licenses](CREDITS.md)
 
 ## Development and support
 
-Native Swift, AppKit and SwiftUI. SnapDeck targets Apple Silicon; there is no Intel version. Separate archives for direct distribution and the planned Mac App Store release are being tested. Public installation and reproducible build instructions will accompany the approved release.
+The Direct version uses Swift, AppKit and SwiftUI. Build it on an Apple Silicon Mac with Xcode and Python 3. There are no external package dependencies.
+
+```sh
+bash Scripts/build-direct.sh
+```
+
+[Build, tests and DMG](docs/INSTALLATION.en.md) · [Artwork and media](docs/ARTWORK.md)
 
 Questions or a bug report? Include the steps to reproduce it, the SnapDeck version and macOS version. Please omit confidential screenshots, passwords or private paths.
 

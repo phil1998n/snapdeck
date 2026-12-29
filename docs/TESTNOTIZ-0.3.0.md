@@ -1,6 +1,6 @@
 # SnapDeck 0.3.0 Build 10
 
-Private Testversion für Apple Silicon ab macOS 14. Vor dem Versionswechsel bitte ungesicherte Bilder sichern und die alte App regulär beenden.
+> Historische Notizen zu Build 10. Die aktuelle [Anleitung](BEDIENUNG.md) und die [Installationsschritte](INSTALLATION.md) beziehen sich auf Build 13.
 
 ## Zuschneiden im Editor
 
