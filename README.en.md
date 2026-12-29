@@ -14,13 +14,15 @@ SnapDeck is a native screenshot app for the Mac. Capture a region, a window or t
 
 [Deutsch](README.md) · English · [Website](https://pniebler.de) · [Install and build](docs/INSTALLATION.en.md)
 
-> **Version 1.0.0 · Build 13**
->
-> The Mac App Store version is waiting for review. A public DMG download is not available yet. You can [build the Direct version from source](docs/INSTALLATION.en.md).
+## SnapDeck 1.0.0 for macOS · Build 13
 
-[▶ Watch the short video · 24 s · MP4 · 3.4 MB](docs/media/snapdeck-en.mp4?raw=true)
+The Direct version and its checksum are available when [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) is published.
 
-*Silent animation with example content showing how to stack, crop, annotate and redact screenshots.*
+**[Download DMG](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256 checksum](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+
+The Mac App Store version is waiting for review.
+
+**[▶ Watch the product video on YouTube](https://youtu.be/cyzFMLXoTNU)** · [Silent preview · 24 s · MP4](docs/media/snapdeck-en.mp4?raw=true)
 
 ## Features
 
@@ -32,9 +34,9 @@ SnapDeck is a native screenshot app for the Mac. Capture a region, a window or t
 - **Tools:** color picker, pixel measurement, zoom, resize, rotation, backgrounds, shadows and GIF creation from multiple shots.
 - **Library:** an optional temporary cache keeps captures in memory for up to one hour. Explicitly saved files are retained.
 
-![SnapDeck: annotate and redact, stack, customize shortcuts and crop precisely](docs/media/readme-features.png)
+[![Open the SnapDeck video on YouTube. Preview of annotations, the deck, shortcuts and cropping.](docs/media/readme-features.png)](https://youtu.be/cyzFMLXoTNU)
 
-*Designed feature overview based on SnapDeck offscreen renderings with fictional example content.*
+*Select the preview to open the English product video on YouTube. The illustrations use fictional sample data.*
 
 ## Getting started
 

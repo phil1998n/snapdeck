@@ -1,8 +1,19 @@
-# SnapDeck 1.0.0 für macOS
+# SnapDeck 1.0.0 für macOS · Build 13
 
 [Übersicht](../README.md) · [English](INSTALLATION.en.md) · [Bedienung](BEDIENUNG.md)
 
-SnapDeck läuft auf Macs mit Apple Silicon ab macOS 14. Build 13 wartet im Mac App Store auf Prüfung. Für die Direktfassung gibt es noch keinen öffentlichen DMG-Download. Du kannst sie aus diesem Repository bauen.
+SnapDeck läuft auf Macs mit Apple Silicon ab macOS 14. Die Mac-App-Store-Fassung wartet auf Prüfung.
+
+## Direktfassung installieren
+
+Das signierte und notarisierte DMG sowie die Prüfsumme sind ab Veröffentlichung von [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) verfügbar.
+
+**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+
+1. Speichere beide Dateien im selben Ordner und führe dort `shasum -a 256 -c SnapDeck-1.0.0-Build13-arm64.dmg.sha256` aus. Brich bei einer Abweichung ab.
+2. Sichere offene Aufnahmen. Deaktiviere vor einem Austausch den Autostart und beende die laufende App.
+3. Öffne das DMG. Ziehe SnapDeck auf den Ordner **Programme** und wirf das Volume aus. Starte die App aus **Programme**. Lass bei einer Warnung die Schutzfunktionen von macOS aktiviert und prüfe die Herkunft.
+4. Wähle **Zugriff anfragen** für die Bildschirmaufnahme oder **Später** zum Bearbeiten lokaler Bilder. Über **Einstellungen → Berechtigungen → Einrichtung öffnen** gelangst du erneut zur Anleitung.
 
 ## Lokaler Build
 
@@ -30,14 +41,5 @@ Setze für `APP` den vollständigen App-Pfad aus dem ersten Schritt ein. Das Skr
 APP="/Pfad/zu/SnapDeck.app"
 /usr/bin/python3 -B Scripts/DMG/make-dmg.py "$APP" .build/SnapDeck-local.dmg
 ```
-
-## Ein veröffentlichtes DMG installieren
-
-Diese Schritte gelten erst, wenn das offizielle DMG und die passende Prüfsummendatei verfügbar sind.
-
-1. Speichere beide Dateien im selben Ordner und führe dort `shasum -a 256 -c SnapDeck-1.0.0-Build13-arm64.dmg.sha256` aus. Brich bei einer Abweichung ab.
-2. Sichere offene Aufnahmen. Deaktiviere vor einem Austausch den Autostart und beende die laufende App.
-3. Öffne das DMG. Ziehe SnapDeck auf den Ordner **Programme** und wirf das Volume aus. Starte die App aus **Programme**. Lass bei einer Warnung die Schutzfunktionen von macOS aktiviert und prüfe die Herkunft.
-4. Wähle **Zugriff anfragen** für die Bildschirmaufnahme oder **Später** zum Bearbeiten lokaler Bilder. Über **Einstellungen → Berechtigungen → Einrichtung öffnen** gelangst du erneut zur Anleitung.
 
 [Datenschutz](../PRIVACY.md) · [Mitwirkende](../CREDITS.md) · [GPL-3.0-only](../LICENSE)

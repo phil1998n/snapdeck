@@ -14,13 +14,15 @@ SnapDeck ist eine native Screenshot-App für den Mac. Nimm einen Bereich, ein Fe
 
 Deutsch · [English](README.en.md) · [Website](https://pniebler.de) · [Installation und Build](docs/INSTALLATION.md)
 
-> **Version 1.0.0 · Build 13**
->
-> Die Mac-App-Store-Fassung wartet auf Prüfung. Ein öffentlicher DMG-Download steht noch aus. Du kannst die Direktfassung bereits [selbst bauen](docs/INSTALLATION.md).
+## SnapDeck 1.0.0 für macOS · Build 13
 
-[▶ Kurzfilm ansehen · 24 s · MP4 · 3,5 MB](docs/media/snapdeck-de.mp4?raw=true)
+Die Direktfassung und ihre Prüfsumme sind mit der Veröffentlichung von [v1.0.0](https://github.com/phil1998n/snapdeck/releases/tag/v1.0.0) verfügbar.
 
-*Stumme Animation mit Beispielinhalten. Sie zeigt, wie du Aufnahmen stapelst, zuschneidest, markierst und schwärzt.*
+**[DMG herunterladen](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg)** · [SHA-256-Prüfsumme](https://github.com/phil1998n/snapdeck/releases/download/v1.0.0/SnapDeck-1.0.0-Build13-arm64.dmg.sha256)
+
+Die Mac-App-Store-Fassung wartet auf Prüfung.
+
+**[▶ Produktvideo auf YouTube ansehen](https://youtu.be/G861DdfhxL0)** · [Stumme Vorschau · 24 s · MP4](docs/media/snapdeck-de.mp4?raw=true)
 
 ## Das kann SnapDeck
 
@@ -32,9 +34,9 @@ Deutsch · [English](README.en.md) · [Website](https://pniebler.de) · [Install
 - **Werkzeuge:** Farbpipette, Pixelmessung, Zoom, Größenänderung, Drehung, Hintergrund und Schatten sowie GIF-Erstellung aus mehreren Aufnahmen.
 - **Bibliothek:** Ein optionaler temporärer Cache hält Aufnahmen bis zu einer Stunde im Arbeitsspeicher. Bewusst gesicherte Dateien bleiben bestehen.
 
-![SnapDeck: Markieren und Schwärzen, Stapeln, Kurzbefehle und präzises Zuschneiden](docs/media/readme-features-de.png)
+[![SnapDeck-Video auf YouTube öffnen. Vorschau mit Markierungen, Deck, Kurzbefehlen und Zuschnitt.](docs/media/readme-features-de.png)](https://youtu.be/G861DdfhxL0)
 
-*Gestaltete Funktionsübersicht aus SnapDeck-Offscreen-Renderings mit fiktiven Beispielinhalten.*
+*Ein Klick auf die Vorschau öffnet das deutsche Produktvideo auf YouTube. Die Abbildungen zeigen fiktive Beispieldaten.*
 
 ## Schnellstart
 
