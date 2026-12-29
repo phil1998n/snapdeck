@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SnapDeck · Lokale Scrollprobe</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #162f39; background: #f7f6ef; font: 16px system-ui, sans-serif }
+header, footer { padding: 32px 7vw; color: white; background: #15303a }
+strong { color: #ffcb1f; font-size: 13px; letter-spacing: 2px }
+h1 { margin: 8px 0; font-size: clamp(26px,4vw,48px) }
+p { margin: 8px 0; max-width: 62ch; line-height: 1.5 }
+ol { list-style: none; margin: 0; padding: 0 }
+li { padding: 0 7vw; height: 128px; display: grid; align-items: center;
+     grid-template-columns: 2.5em 1fr auto; position: relative; border-bottom: 1px solid #bbc9c6;
+     font-size: clamp(16px,3vw,32px); background: linear-gradient(104deg,#d9e8e4, #faf9f2 var(--n)) }
+li:nth-child(even) { background: linear-gradient(80deg,#ffe6a5, #fff8df var(--n)) }
+li::after { content: ""; height: 5px; width: var(--n); position: absolute; bottom: 0; background: #167668 }
+li:nth-child(even)::after { background: #d37828 }
+b { font-variant-numeric: tabular-nums; font-size: 1.45em }
+small { font: 13px ui-monospace, monospace }
+</style>
+<header>
+  <strong>SNAPDECK · LOKALE SCROLLPROBE</strong>
+  <h1>Ein Tag an der Küste</h1>
+  <p>Ziehe eine Fläche über den Seiteninhalt. Lass los und warte auf „2 · Manuell“. Scrolle jeweils eine knappe halbe Seite und wähle „Nächstes Bild“.</p>
+</header>
+<ol>
+  <li style="--n:38%"><b>01</b><span>Sandbank</span><small>01 / 24</small></li>
+  <li style="--n:75%"><b>02</b><span>Fähranleger</span><small>02 / 24</small></li>
+  <li style="--n:29%"><b>03</b><span>Molenfeuer</span><small>03 / 24</small></li>
+  <li style="--n:66%"><b>04</b><span>Weststrand</span><small>04 / 24</small></li>
+  <li style="--n:20%"><b>05</b><span>Dünenweg</span><small>05 / 24</small></li>
+  <li style="--n:57%"><b>06</b><span>Schleuse</span><small>06 / 24</small></li>
+  <li style="--n:94%"><b>07</b><span>Hafenbecken</span><small>07 / 24</small></li>
+  <li style="--n:48%"><b>08</b><span>Kai</span><small>08 / 24</small></li>
+  <li style="--n:85%"><b>09</b><span>Uferpromenade</span><small>09 / 24</small></li>
+  <li style="--n:39%"><b>10</b><span>Salzwiese</span><small>10 / 24</small></li>
+  <li style="--n:76%"><b>11</b><span>Leuchtturm</span><small>11 / 24</small></li>
+  <li style="--n:30%"><b>12</b><span>Deich</span><small>12 / 24</small></li>
+  <li style="--n:67%"><b>13</b><span>Werft</span><small>13 / 24</small></li>
+  <li style="--n:21%"><b>14</b><span>Seebrücke</span><small>14 / 24</small></li>
+  <li style="--n:58%"><b>15</b><span>Windrose</span><small>15 / 24</small></li>
+  <li style="--n:12%"><b>16</b><span>Segelhafen</span><small>16 / 24</small></li>
+  <li style="--n:49%"><b>17</b><span>Steilküste</span><small>17 / 24</small></li>
+  <li style="--n:86%"><b>18</b><span>Strandkorb</span><small>18 / 24</small></li>
+  <li style="--n:40%"><b>19</b><span>Flutmarke</span><small>19 / 24</small></li>
+  <li style="--n:77%"><b>20</b><span>Lotsenhaus</span><small>20 / 24</small></li>
+  <li style="--n:31%"><b>21</b><span>Reede</span><small>21 / 24</small></li>
+  <li style="--n:68%"><b>22</b><span>Wattenmeer</span><small>22 / 24</small></li>
+  <li style="--n:22%"><b>23</b><span>Nordspitze</span><small>23 / 24</small></li>
+  <li style="--n:59%"><b>24</b><span>Zielboje</span><small>24 / 24</small></li>
+</ol>
+<footer><strong>ENDE · 24 / 24</strong><p>Alle Nummern von 01 bis 24 sollten genau einmal und ohne sichtbare Sprünge erscheinen.</p></footer>
+</html>
