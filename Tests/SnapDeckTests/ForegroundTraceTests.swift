@@ -114,7 +114,7 @@ import Testing
         #expect(PrivacyDestination.screen.url.query == "Privacy_ScreenCapture")
         #expect(PrivacyDestination.allCases == [.screen,.privacy])
         #expect(PrivacyDestination.privacy.url.absoluteString == "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")
-        #expect(AboutSettings.links.map(\.absoluteString) == ["https://pniebler.de","https://github.com/phil1998n/snapdeck"])
+        #expect(AboutSettings.links.map(\.absoluteString) == ["https://pniebler.de","https://github.com/phil1998n/snapdeck","https://github.com/phil1998n/snapdeck/blob/main/PRIVACY.md"])
         for page in PrivacyDestination.allCases {
             var urls = [URL]()
             #expect(page.url.scheme == "x-apple.systempreferences")

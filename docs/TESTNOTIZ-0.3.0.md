@@ -33,6 +33,10 @@ Lege die App vor dem Aktivieren an ihrem gewünschten dauerhaften Ort ab. Bei ei
 
 Das Deck verwendet ab macOS 26 natives Glas, auf älteren Versionen Systemmaterial. Bei reduzierter Transparenz bleiben die Flächen deckend. Die Auffächerung dauert weiterhin 125 ms. **Über** enthält anklickbare Links zu [pniebler.de](https://pniebler.de) und [GitHub](https://github.com/phil1998n/snapdeck). Die App öffnet den Browser nur auf ausdrücklichen Klick.
 
+## Über SnapDeck
+
+Die Projektseite zeigt die aktuelle Version aus dem App-Paket, Philipp Niebler als Entwickler und den Hinweis auf die GNU GPL v3.0. Die [Datenschutzinformationen](../PRIVACY.md), die [Credits](../CREDITS.md) und die [Lizenz](../LICENSE) sind als lokale Texte enthalten. Die Schaltflächen zum Lesen öffnen diese Texte auch offline. Für die Links auf das private GitHub-Projekt kann eine Anmeldung nötig sein.
+
 ## Testgrenzen
 
 Die automatisierten Proben nutzen eigene Bilddaten, abgelöste Ansichten, simulierte Anmeldungen und eine lokale Testseite. Die beiden Selbsttests starten weder die normale Menüleisten-App noch die Anmeldehilfe im Betriebsmodus. Die echte Registrierung, Abmeldung und Anmeldung, Systemdialoge, der Start per Finder, der Live-Glaseffekt sowie reale Maus-, Zoom- und Bildschirmtests stehen für diese Version aus.

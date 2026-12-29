@@ -112,12 +112,14 @@ import Testing
         try inspect(options.background(bg),"login-" + code,496,198,scheme)
         let guide = PermissionGuide(snapshot: .init(screen: !de),open: { _ in },refresh: {})
         try inspect(guide.background(bg),"permissions-" + code,496,222,scheme)
+        let icon = ProcessInfo.processInfo.environment["SNAPDECK_TEST_ICON"].flatMap { NSImage(contentsOfFile: $0) }
         let about = VStack {
             SettingsNavigation(tab: .constant(5)) {}
-            AboutSettings(icon: Image(systemName: "app")).padding(26)
+            AboutSettings(icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "app"),
+                          release: AppRelease(info: ["CFBundleShortVersionString":"0.3.0","CFBundleVersion":"10"])).padding(26)
             Spacer()
         }.background(bg)
-        try inspect(about,"about-" + code,580,520,scheme)
+        try inspect(about,"about-" + code,580,790,scheme)
         let focus = ScrollFocusPrompt(name: { Issue.record("Unexpected name lookup"); return nil },cancel: {})
         try inspect(focus.background(bg),"focus-" + code,532,164,scheme)
         let prompt = ScrollComparisonPrompt(approve: {},cancel: {})

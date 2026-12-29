@@ -215,38 +215,6 @@ struct PreferencesView: View {
     }
 }
 
-struct AboutSettings: View {
-    let icon: Image
-    static let links = [
-        URL(string: "https://pniebler.de")!,
-        URL(string: "https://github.com/phil1998n/snapdeck")!
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading,spacing: 16) {
-            icon.resizable().scaledToFit().frame(width: 112,height: 112)
-            Text("SnapDeck 0.3.0 · Build 10 · Apple Silicon").font(.title2.bold())
-            Text(tr("Private Testversion · macOS 14 oder neuer","Private test build · macOS 14 or newer"))
-            Text(tr("Lokale Verarbeitung, keine Accounts und keine Telemetrie. Beenden löscht alle ungesicherten Aufnahmen.",
-                    "Local processing, no accounts or telemetry. Quitting discards all unsaved shots."))
-                .fixedSize(horizontal: false,vertical: true)
-            Divider()
-            Text(tr("Externe Links","External Links")).font(.headline)
-            ForEach(Self.links,id: \.self) { url in
-                Link(destination: url) {
-                    HStack {
-                        Text(verbatim: url.absoluteString).underline()
-                        Image(systemName: "arrow.up.right.square").accessibilityHidden(true)
-                    }
-                    .foregroundStyle(Color.primary)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
 struct KeyCaps: View {
     let key: KeyChord
     var body: some View {

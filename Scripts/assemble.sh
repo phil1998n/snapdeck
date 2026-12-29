@@ -20,6 +20,10 @@ codesign --force --sign - --timestamp=none "$helper"
 codesign --verify --strict --verbose=2 "$helper"
 install -m 755 "$bin/SnapDeck" "$app/Contents/MacOS/SnapDeck"
 cp Resources/Info.plist "$app/Contents/"
+cp LICENSE PRIVACY.md CREDITS.md "$app/Contents/Resources/"
+for doc in LICENSE PRIVACY.md CREDITS.md; do
+    cmp "$doc" "$app/Contents/Resources/$doc"
+done
 if test -n "${3:-}"; then
   logo=$3
   cp "$logo/App-Icon/SnapDeck.icns" "$logo/Menueleiste"/MenuBarTemplate*.png "$app/Contents/Resources/"

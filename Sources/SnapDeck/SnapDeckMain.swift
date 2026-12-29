@@ -81,10 +81,22 @@ import LoginPolicy
         guard tile.contains(CGPoint(x: 1,y: 1)), tile.contains(CGPoint(x: 97,y: 51)),
               !tile.contains(CGPoint(x: 99,y: 26)) else { throw DeckFailure.unavailable }
         guard SettingsNavigation.symbols.count == 6, PrivacyDestination.allCases.count == 2,
-              AboutSettings.links.map(\.host) == ["pniebler.de","github.com"],
+              AboutSettings.links.map(\.host) == ["pniebler.de","github.com","github.com"],
               LoginMode(stored: nil) == .off,
               LoginMode.firstLogin.shouldOpen(boot: 2,selected: 1,completed: 0),
               !LoginMode.firstLogin.shouldOpen(boot: 2,selected: 1,completed: 2) else { throw DeckFailure.unavailable }
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            let release = AppRelease.current
+            guard release.version != "–", release.build != "–" else { throw DeckFailure.unavailable }
+            for doc in AboutDocument.allCases {
+                for english in [false,true] {
+                    guard let text = doc.read(from: Bundle.main.resourceURL,english: english),
+                          text.count > 900 else { throw DeckFailure.unavailable }
+                    if doc == .license && text.utf8.count != 35151 { throw DeckFailure.unavailable }
+                }
+            }
+            print("PASS bundled notices · GPL v3 / privacy / credits · \(release.version) build \(release.build)")
+        }
         let owner = Coordinator()
         let id = UUID(), startApproval = ContinuousClock.now
         var prompt = ScrollApproval(request: id,target: 40,own: 20,now: startApproval)
